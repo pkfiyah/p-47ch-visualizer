@@ -1,0 +1,8 @@
+[gd_resource type="Theme" format=3 uid="uid://48w0qofuaij3"]
+
+[ext_resource type="FontFile" uid="uid://d282wcirv44cm" path="res://fonts/Ac437_IBM_Conv.ttf" id="1_biwlj"]
+
+[resource]
+default_font = ExtResource("1_biwlj")
+Label/colors/font_color = Color(1, 0.78039217, 0.14901961, 1)
+Label/font_sizes/font_size = 11

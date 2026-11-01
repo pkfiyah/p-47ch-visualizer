@@ -1,0 +1,494 @@
+class_name StateManagerNode
+extends Node
+
+## Signals
+signal hp_changed(current: int, max_hp: int, temp_hp: int)
+signal damage_taken(amount: int, is_critical: bool)
+signal healed(amount: int)
+signal spell_slot_changed(level: int, current: int, max_slots: int)
+signal condition_toggled(condition_name: StringName, active: bool)
+signal expression_changed(expression_name: StringName)
+signal terminal_mode_changed(enabled: bool)
+signal terminal_log_added(message: String)
+signal terminal_cleared()
+signal screen_mode_changed(mode: StringName)
+signal spell_selected(spell_id: String)
+signal spell_cast_requested(spell_id: String, level: int)
+signal concentration_changed(active: bool, spell_name: String)
+signal resources_changed(resource_name: StringName, current: Variant, max_val: Variant)
+signal state_reloaded()
+
+const SAVE_PATH: String = "user://p47ch_character_state.json"
+const DEFAULT_STATE_PATH: String = "res://data/default_character_state.json"
+const SPELLS_PATH: String = "res://data/spells_database.json"
+
+var state: Dictionary = {}
+var spells: Array = []
+var active_concentration_spell: String = ""
+var current_screen_mode: StringName = &"face"
+var selected_spell_id: String = "debug"
+
+var _temp_expression_timer: SceneTreeTimer = null
+var _baseline_expression: StringName = &"neutral"
+var verbose_terminal_clutter: bool = false
+
+const JARGON_TEMPLATES: Array[String] = [
+	"DMA // Reading Hyperpad memory allocation table: 0x7FFE_04A2 [OK]",
+	"SPELL_COMPILER // Parsing somatic parameters: Verbal=FALSE, Somatic=TRUE",
+	"CACHE // Arcane Recovery register poll: 3 slot-levels available",
+	"SUBROUTINE // Function Patch beacon active (30ft range)",
+	"DECRYPT // Hotfix bypass engine: Target damage resistance override armed",
+	"REFACTOR // Hotfix geometry engine: Spatial fold 60ft beam ready",
+	"SENSOR // Passive Perception pulse: threshold 17 [NOMINAL]",
+	"SURGE // Lightning grounding shunt: 100% absorption capacity",
+	"KERNEL // Anitron neural core temp: 38.2 C // Clockspeed: 4.7 GHz",
+	"BUS_0x47 // Polling CH-01..06 servos: STR DEX CON INT WIS CHA [ALL NOMINAL]",
+	"STACK // Allocating 256 bytes for d20 rolling arithmetic buffer",
+	"GRID_SPIKE // Listening on wireless frequency 802.11-CYBER",
+	"IO_SYNC // Synchronizing forearm datalink with internal datastore",
+	"WATCHDOG // Diagnostic thread heartbeat: PING 4ms [ACK]",
+	"MEM_DUMP // Page 0x0047_F00D: 4F 55 54 52 55 4E 20 4E 45 4F 4E",
+	"PROTOCOL // Handshake established with Gridrunner subnet node #47",
+	"ROM_PARITY // Checksum match: Anitron firmware v4.70.36b",
+	"TELEMETRY // Core AC matrix: Base 10 + Dex 3 + Shielding = NOMINAL",
+	"PWR_MGMT // Auxiliary power cell level: 98.4% // Efficiency: HIGH",
+	"BUS_INT // Spiking Deck telemetry: High-bandwidth RF bridge armed",
+	"LOG_DAEMON // Flushing auxiliary event buffer to non-volatile ROM",
+	"SYS_DIAG // Subclass 'Hypercoder' logic units responding on interrupt 0x1A"
+]
+
+func _ready() -> void:
+	load_state()
+
+func load_state() -> void:
+	var path_to_load: String = SAVE_PATH if FileAccess.file_exists(SAVE_PATH) else DEFAULT_STATE_PATH
+	var file := FileAccess.open(path_to_load, FileAccess.READ)
+	if not file:
+		printerr("[StateManager] Failed to load state from: ", path_to_load)
+		return
+	
+	var json_string := file.get_as_text()
+	file.close()
+	
+	var json := JSON.new()
+	var error := json.parse(json_string)
+	if error != OK:
+		printerr("[StateManager] JSON parse error: ", json.get_error_message())
+		return
+	
+	if json.data is Dictionary:
+		state = json.data
+		_baseline_expression = StringName(state.get("display", {}).get("expression", "neutral"))
+		var conds: Dictionary = state.get("conditions", {})
+		active_concentration_spell = str(conds.get("concentrating_spell", ""))
+		_load_spells_database()
+		print("[StateManager] Character state loaded successfully from: ", path_to_load)
+		emit_all_states()
+	else:
+		printerr("[StateManager] Expected root dictionary in state file")
+
+func save_state() -> void:
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if not file:
+		printerr("[StateManager] Failed to save state to: ", SAVE_PATH)
+		return
+	
+	var json_string := JSON.stringify(state, "\t")
+	file.store_string(json_string)
+	file.close()
+	print("[StateManager] State successfully saved to ", SAVE_PATH)
+
+func reset_to_defaults() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(SAVE_PATH)
+	load_state()
+
+func emit_all_states() -> void:
+	var vitals: Dictionary = state.get("vitals", {})
+	hp_changed.emit(
+		int(vitals.get("current_hp", 32)),
+		int(vitals.get("max_hp", 32)),
+		int(vitals.get("temp_hp", 0))
+	)
+	
+	var spell_slots: Dictionary = state.get("spell_slots", {})
+	for lvl_key: String in spell_slots.keys():
+		var slot_info: Dictionary = spell_slots[lvl_key]
+		spell_slot_changed.emit(
+			int(slot_info.get("level", int(lvl_key))),
+			int(slot_info.get("current", 0)),
+			int(slot_info.get("max", 0))
+		)
+		
+	var conditions: Dictionary = state.get("conditions", {})
+	for cond: String in conditions.keys():
+		condition_toggled.emit(StringName(cond), type_convert(conditions[cond], TYPE_BOOL))
+		
+	var display_info: Dictionary = state.get("display", {})
+	expression_changed.emit(StringName(display_info.get("expression", "neutral")))
+	terminal_mode_changed.emit(bool(display_info.get("terminal_mode", false)))
+	screen_mode_changed.emit(current_screen_mode)
+	concentration_changed.emit(bool(conditions.get("concentrating", false)), active_concentration_spell)
+	spell_selected.emit(selected_spell_id)
+	
+	state_reloaded.emit()
+
+# --- Health & Vitals Management ---
+
+func apply_damage(amount: int) -> void:
+	if amount <= 0:
+		return
+		
+	var vitals: Dictionary = state.get("vitals", {})
+	var current_hp: int = int(vitals.get("current_hp", 32))
+	var temp_hp: int = int(vitals.get("temp_hp", 0))
+	var remaining_damage: int = amount
+	
+	if temp_hp > 0:
+		var absorbed: int = mini(temp_hp, remaining_damage)
+		temp_hp -= absorbed
+		remaining_damage -= absorbed
+		vitals["temp_hp"] = temp_hp
+		
+	if remaining_damage > 0:
+		current_hp = maxi(0, current_hp - remaining_damage)
+		vitals["current_hp"] = current_hp
+		
+	state["vitals"] = vitals
+	var max_hp: int = int(vitals.get("max_hp", 32))
+	hp_changed.emit(current_hp, max_hp, temp_hp)
+	
+	var is_critical: bool = (amount >= 12) or (current_hp == 0)
+	damage_taken.emit(amount, is_critical)
+	
+	# Automatic reactive facial expression
+	if current_hp == 0:
+		set_expression(&"offline", 0.0)
+		add_terminal_log("CRITICAL ERROR: SYSTEM UNRESPONSIVE (0 HP)")
+	elif is_critical:
+		set_expression(&"glitch", 2.0)
+		add_terminal_log("WARNING: MAJOR INTEGRITY BREACH -%d HP" % amount)
+	else:
+		set_expression(&"glitch", 0.8)
+		add_terminal_log("SYSTEM WARNING: DAMAGE DETECTED -%d HP" % amount)
+		
+	save_state()
+
+func apply_healing(amount: int) -> void:
+	if amount <= 0:
+		return
+		
+	var vitals: Dictionary = state.get("vitals", {})
+	var current_hp: int = int(vitals.get("current_hp", 32))
+	var max_hp: int = int(vitals.get("max_hp", 32))
+	var temp_hp: int = int(vitals.get("temp_hp", 0))
+	
+	var old_hp: int = current_hp
+	current_hp = mini(max_hp, current_hp + amount)
+	vitals["current_hp"] = current_hp
+	state["vitals"] = vitals
+	
+	hp_changed.emit(current_hp, max_hp, temp_hp)
+	healed.emit(amount)
+	
+	if old_hp == 0 and current_hp > 0:
+		set_expression(&"neutral", 0.0)
+		add_terminal_log("REBOOT SUCCESSFUL: CORE ONLINE (+%d HP)" % amount)
+	else:
+		set_expression(&"happy", 1.5)
+		add_terminal_log("RESTORATION COMPLETE: +%d HP" % amount)
+		
+	save_state()
+
+func set_temp_hp(amount: int) -> void:
+	var vitals: Dictionary = state.get("vitals", {})
+	vitals["temp_hp"] = maxi(0, amount)
+	state["vitals"] = vitals
+	hp_changed.emit(int(vitals.get("current_hp", 32)), int(vitals.get("max_hp", 32)), int(vitals["temp_hp"]))
+	add_terminal_log("AUXILIARY SHIELDS UPDATED: %d TEMP HP" % amount)
+	save_state()
+
+func set_current_hp(value: int) -> void:
+	var vitals: Dictionary = state.get("vitals", {})
+	var max_hp: int = int(vitals.get("max_hp", 32))
+	vitals["current_hp"] = clampi(value, 0, max_hp)
+	state["vitals"] = vitals
+	hp_changed.emit(int(vitals["current_hp"]), max_hp, int(vitals.get("temp_hp", 0)))
+	save_state()
+
+# --- Spell Slot Management (Hard Drive Bay) ---
+
+func use_spell_slot(level: int) -> bool:
+	var spell_slots: Dictionary = state.get("spell_slots", {})
+	var key := str(level)
+	if not spell_slots.has(key):
+		return false
+		
+	var slot_info: Dictionary = spell_slots[key]
+	var current: int = int(slot_info.get("current", 0))
+	var max_slots: int = int(slot_info.get("max", 0))
+	
+	if current <= 0:
+		add_terminal_log("ERR: SPELL SLOT LVL %d EXHAUSTED" % level)
+		return false
+		
+	current -= 1
+	slot_info["current"] = current
+	spell_slots[key] = slot_info
+	state["spell_slots"] = spell_slots
+	
+	spell_slot_changed.emit(level, current, max_slots)
+	add_terminal_log("DISCHARGED LVL %d SPELL MATRIX. REMAINING: %d/%d" % [level, current, max_slots])
+	save_state()
+	return true
+
+func restore_spell_slot(level: int) -> bool:
+	var spell_slots: Dictionary = state.get("spell_slots", {})
+	var key := str(level)
+	if not spell_slots.has(key):
+		return false
+		
+	var slot_info: Dictionary = spell_slots[key]
+	var current: int = int(slot_info.get("current", 0))
+	var max_slots: int = int(slot_info.get("max", 0))
+	
+	if current >= max_slots:
+		return false
+		
+	current += 1
+	slot_info["current"] = current
+	spell_slots[key] = slot_info
+	state["spell_slots"] = spell_slots
+	
+	spell_slot_changed.emit(level, current, max_slots)
+	add_terminal_log("RECHARGED LVL %d SPELL MATRIX: %d/%d" % [level, current, max_slots])
+	save_state()
+	return true
+
+func set_spell_slots(level: int, current: int) -> void:
+	var spell_slots: Dictionary = state.get("spell_slots", {})
+	var key := str(level)
+	if not spell_slots.has(key):
+		return
+	var slot_info: Dictionary = spell_slots[key]
+	var max_slots: int = int(slot_info.get("max", 0))
+	slot_info["current"] = clampi(current, 0, max_slots)
+	spell_slots[key] = slot_info
+	state["spell_slots"] = spell_slots
+	spell_slot_changed.emit(level, int(slot_info["current"]), max_slots)
+	save_state()
+
+# --- Rest Mechanics ---
+
+func long_rest() -> void:
+	var vitals: Dictionary = state.get("vitals", {})
+	var max_hp: int = int(vitals.get("max_hp", 32))
+	vitals["current_hp"] = max_hp
+	vitals["temp_hp"] = 0
+	vitals["hit_dice_current"] = int(vitals.get("hit_dice_total", 6))
+	state["vitals"] = vitals
+	
+	var spell_slots: Dictionary = state.get("spell_slots", {})
+	for key: String in spell_slots.keys():
+		var slot_info: Dictionary = spell_slots[key]
+		slot_info["current"] = slot_info.get("max", 0)
+		spell_slots[key] = slot_info
+		spell_slot_changed.emit(int(slot_info.get("level", int(key))), int(slot_info["current"]), int(slot_info["max"]))
+	state["spell_slots"] = spell_slots
+	
+	var resources: Dictionary = state.get("resources", {})
+	if resources.has("hotfix"):
+		resources["hotfix"]["current"] = resources["hotfix"].get("max", 5)
+	if resources.has("cache_refresh"):
+		resources["cache_refresh"]["available"] = true
+	state["resources"] = resources
+	
+	hp_changed.emit(max_hp, max_hp, 0)
+	set_expression(&"neutral", 0.0)
+	add_terminal_log("LONG REST CYCLE COMPLETE: FULL RECHARGE")
+	save_state()
+
+func short_rest_cache_refresh(levels_to_restore: Array[int]) -> void:
+	var resources: Dictionary = state.get("resources", {})
+	if not resources.get("cache_refresh", {}).get("available", false):
+		add_terminal_log("ERR: CACHE REFRESH ALREADY EXPENDED TODAY")
+		return
+	
+	for lvl: int in levels_to_restore:
+		restore_spell_slot(lvl)
+		
+	resources["cache_refresh"]["available"] = false
+	state["resources"] = resources
+	add_terminal_log("CACHE REFRESH EXECUTED: RECOVERED SPELL SLOTS")
+	save_state()
+
+# --- Conditions ---
+
+func set_condition(cond_name: StringName, active: bool) -> void:
+	var conditions: Dictionary = state.get("conditions", {})
+	var key := String(cond_name)
+	conditions[key] = active
+	state["conditions"] = conditions
+	condition_toggled.emit(cond_name, active)
+	add_terminal_log("STATUS FLAG '%s' SET TO %s" % [key.to_upper(), str(active).to_upper()])
+	save_state()
+
+# --- Expression & Terminal Screen ---
+
+func set_expression(expr: StringName, temporary_duration: float = 0.0) -> void:
+	if _temp_expression_timer:
+		_temp_expression_timer = null
+		
+	var display_info: Dictionary = state.get("display", {})
+	display_info["expression"] = String(expr)
+	state["display"] = display_info
+	expression_changed.emit(expr)
+	
+	if temporary_duration > 0.0:
+		_temp_expression_timer = get_tree().create_timer(temporary_duration)
+		_temp_expression_timer.timeout.connect(func() -> void:
+			if state.get("vitals", {}).get("current_hp", 1) == 0:
+				set_expression(&"offline", 0.0)
+			else:
+				set_expression(_baseline_expression, 0.0)
+		)
+	else:
+		_baseline_expression = expr
+		save_state()
+
+func toggle_terminal_mode() -> void:
+	var display_info: Dictionary = state.get("display", {})
+	var current_mode: bool = bool(display_info.get("terminal_mode", false))
+	set_terminal_mode(not current_mode)
+
+func set_terminal_mode(enabled: bool) -> void:
+	var display_info: Dictionary = state.get("display", {})
+	display_info["terminal_mode"] = enabled
+	state["display"] = display_info
+	terminal_mode_changed.emit(enabled)
+	save_state()
+
+func add_terminal_log(message: String) -> void:
+	var display_info: Dictionary = state.get("display", {})
+	var history: Array = display_info.get("terminal_history", [])
+	history.append(message)
+	if history.size() > 50:
+		history.pop_front()
+	display_info["terminal_history"] = history
+	state["display"] = display_info
+	terminal_log_added.emit(message)
+
+func clear_terminal() -> void:
+	var display_info: Dictionary = state.get("display", {})
+	display_info["terminal_history"] = []
+	state["display"] = display_info
+	terminal_cleared.emit()
+	save_state()
+
+func reset_terminal_boot() -> void:
+	var default_boot: Array = [
+		"P-47CH CORE OS v4.7-CYBER [REV 2026.10]",
+		"INITIALIZING NEURAL LINK & FOREARM HYPERPAD...",
+		"BUS ARBITRATION: STABLE // ALL 6 CHANNELS ONLINE",
+		"CORE SYSTEM STATUS: NOMINAL (32/32 HP)",
+		"HYPERPAD DATALINK ESTABLISHED // READY"
+	]
+	var display_info: Dictionary = state.get("display", {})
+	display_info["terminal_history"] = default_boot.duplicate()
+	state["display"] = display_info
+	terminal_cleared.emit()
+	for line in default_boot:
+		terminal_log_added.emit(line)
+	save_state()
+
+func inject_terminal_jargon(count: int = 1) -> void:
+	for i in range(count):
+		var line: String = JARGON_TEMPLATES.pick_random()
+		add_terminal_log(line)
+
+# --- Spells & Screen Mode Management ---
+
+func _load_spells_database() -> void:
+	if not FileAccess.file_exists(SPELLS_PATH):
+		printerr("[StateManager] Spells database not found at: ", SPELLS_PATH)
+		return
+	var file := FileAccess.open(SPELLS_PATH, FileAccess.READ)
+	if not file:
+		return
+	var text := file.get_as_text()
+	file.close()
+	var json := JSON.new()
+	if json.parse(text) == OK and json.data is Array:
+		spells = json.data
+		print("[StateManager] Loaded %d spells from database" % spells.size())
+	else:
+		printerr("[StateManager] Failed to parse spells database")
+
+func set_screen_mode(mode: StringName) -> void:
+	current_screen_mode = mode
+	var display_info: Dictionary = state.get("display", {})
+	display_info["terminal_mode"] = (mode == &"terminal")
+	state["display"] = display_info
+	screen_mode_changed.emit(mode)
+	terminal_mode_changed.emit(mode == &"terminal")
+	save_state()
+
+func toggle_screen_mode() -> void:
+	match current_screen_mode:
+		&"face": set_screen_mode(&"terminal")
+		&"terminal": set_screen_mode(&"hyperpad")
+		&"hyperpad": set_screen_mode(&"face")
+		_: set_screen_mode(&"face")
+
+func select_spell(spell_id: String) -> void:
+	selected_spell_id = spell_id
+	spell_selected.emit(spell_id)
+
+func get_spell_by_id(spell_id: String) -> Dictionary:
+	for sp in spells:
+		if sp is Dictionary and sp.get("id", "") == spell_id:
+			return sp
+	return {}
+
+func cast_spell(spell_id: String) -> bool:
+	var spell := get_spell_by_id(spell_id)
+	if spell.is_empty():
+		add_terminal_log("ERR: SPELL ID '%s' NOT FOUND IN HYPERPAD" % spell_id)
+		return false
+		
+	var lvl: int = int(spell.get("level", 0))
+	var spell_name: String = str(spell.get("name", spell_id))
+	
+	if lvl > 0:
+		var slot_used := use_spell_slot(lvl)
+		if not slot_used:
+			add_terminal_log("ERR: CANNOT EXECUTE [%s] // LVL %d EXHAUSTED" % [spell_name.to_upper(), lvl])
+			return false
+	
+	var is_conc: bool = bool(spell.get("is_concentration", false))
+	if is_conc:
+		active_concentration_spell = spell_name
+		set_condition(&"concentrating", true)
+		var conds: Dictionary = state.get("conditions", {})
+		conds["concentrating_spell"] = spell_name
+		state["conditions"] = conds
+		concentration_changed.emit(true, spell_name)
+		add_terminal_log("LINK LOCKED // CONCENTRATING ON [%s]" % spell_name.to_upper())
+		
+	add_terminal_log("EXEC ROUTINE // [%s] (LVL %d) [OK]" % [spell_name.to_upper(), lvl])
+	spell_cast_requested.emit(spell_id, lvl)
+	save_state()
+	return true
+
+func break_concentration() -> void:
+	var was_concentrating := bool(state.get("conditions", {}).get("concentrating", false))
+	if was_concentrating or active_concentration_spell != "":
+		active_concentration_spell = ""
+		var conds: Dictionary = state.get("conditions", {})
+		conds["concentrating"] = false
+		conds["concentrating_spell"] = ""
+		state["conditions"] = conds
+		condition_toggled.emit(&"concentrating", false)
+		concentration_changed.emit(false, "")
+		add_terminal_log("ALERT // CONCENTRATION LINK BROKEN / DE-SYNCHRONIZED")
+		save_state()

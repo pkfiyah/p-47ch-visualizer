@@ -1,0 +1,144 @@
+[gd_scene load_steps=2 format=3 uid="uid://cwy2a8f8r18pn"]
+
+[ext_resource type="Script" path="res://scripts/vitals_panel.gd" id="1_vitals"]
+
+[node name="VitalsPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_vitals")
+
+[node name="RecessBg" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.06, 0.07, 1)
+
+[node name="Border" type="ReferenceRect" parent="RecessBg"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+border_color = Color(0.18, 0.28, 0.32, 1)
+border_width = 2.0
+editor_only = false
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 8
+
+[node name="HBox" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="HpContainer" type="VBoxContainer" parent="Margin/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="HeaderHBox" type="HBoxContainer" parent="Margin/HBox/HpContainer"]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="Margin/HBox/HpContainer/HeaderHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.7, 0.75, 1)
+theme_override_font_sizes/font_size = 12
+text = "CORE INTEGRITY (HP):"
+
+[node name="HpLabel" type="Label" parent="Margin/HBox/HpContainer/HeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.8, 0.1, 1)
+theme_override_font_sizes/font_size = 14
+text = "32 / 32 HP"
+
+[node name="TempHpLabel" type="Label" parent="Margin/HBox/HpContainer/HeaderHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "[+0 TEMP]"
+
+[node name="HpBar" type="ProgressBar" parent="Margin/HBox/HpContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+max_value = 32.0
+step = 1.0
+value = 32.0
+show_percentage = false
+
+[node name="BadgesContainer" type="VBoxContainer" parent="Margin/HBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="BadgesTitle" type="Label" parent="Margin/HBox/BadgesContainer"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.7, 0.75, 1)
+theme_override_font_sizes/font_size = 11
+text = "SUBSYSTEM FLAGS:"
+horizontal_alignment = 1
+
+[node name="BadgesHBox" type="HBoxContainer" parent="Margin/HBox/BadgesContainer"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BadgeMageArmor" type="Label" parent="Margin/HBox/BadgesContainer/BadgesHBox"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.4)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
+theme_override_font_sizes/font_size = 11
+text = "[MAGE ARM]"
+
+[node name="BadgeConcentration" type="Label" parent="Margin/HBox/BadgesContainer/BadgesHBox"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.4)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
+theme_override_font_sizes/font_size = 11
+text = "[CONCENTRATING]"
+
+[node name="BadgeOverclocked" type="Label" parent="Margin/HBox/BadgesContainer/BadgesHBox"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.4)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
+theme_override_font_sizes/font_size = 11
+text = "[OVERCLOCK]"
+
+[node name="BadgeGlitched" type="Label" parent="Margin/HBox/BadgesContainer/BadgesHBox"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.4)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
+theme_override_font_sizes/font_size = 11
+text = "[GLITCHED]"
+
+[node name="BadgeStunned" type="Label" parent="Margin/HBox/BadgesContainer/BadgesHBox"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.4)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
+theme_override_font_sizes/font_size = 11
+text = "[STUNNED]"

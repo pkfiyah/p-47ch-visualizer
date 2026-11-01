@@ -1,0 +1,620 @@
+class_name CrtFace
+extends Control
+
+## Visual Settings
+@export var dot_radius: float = 5.4
+@export var dot_spacing: float = 21.0
+@export var primary_color: Color = Color(0.0, 0.95, 1.0, 1.0) # Cyber Cyan
+@export var unlit_color: Color = Color(0.04, 0.08, 0.11, 0.35)
+@export var combat_color: Color = Color(1.0, 0.25, 0.15, 1.0) # Alert Red/Amber
+@export var glitch_color: Color = Color(1.0, 0.85, 0.2, 1.0)
+@export var offline_color: Color = Color(0.3, 0.35, 0.4, 0.4)
+
+# Eye dimensions: 10 columns x 10 rows per eye
+const EYE_COLS: int = 10
+const EYE_ROWS: int = 10
+const MOUTH_COLS: int = 20
+const MOUTH_ROWS: int = 5
+
+var current_expression: StringName = &"neutral"
+var is_blinking: bool = false
+var blink_timer: float = 3.0
+var glitch_intensity: float = 0.0
+
+# Positional freedom & dynamic look offsets
+var face_offset: Vector2i = Vector2i.ZERO
+var glance_offset: Vector2i = Vector2i.ZERO
+var glance_timer: float = 4.0
+
+# Offline Z particle animation
+var z_particles: Array[Dictionary] = []
+var z_spawn_timer: float = 0.0
+
+# Unified Dot Matrix Buffer
+var grid_cols: int = 0
+var grid_rows: int = 0
+var matrix_buffer: PackedByteArray = PackedByteArray()
+
+@onready var terminal_container: ScrollContainer = $TerminalContainer
+@onready var terminal_text: RichTextLabel = $TerminalContainer/TerminalText
+@onready var face_canvas: Control = $FaceCanvas
+@onready var screen_hud_overlay: Control = $ScreenHudOverlay
+@onready var crt_shader_overlay: ColorRect = $CrtShaderOverlay
+@onready var spell_datastore: Control = %SpellDatastore
+
+# Concentration State Beacon
+@onready var concentration_beacon: Control = %ConcentrationBeacon
+@onready var conc_led: ColorRect = %ConcLed
+@onready var conc_label: Label = %ConcLabel
+
+var is_concentrating: bool = false
+var conc_spell_name: String = ""
+var _conc_pulse_time: float = 0.0
+
+# NOTE: HP / badge display is owned by VitalsPanel (stream_view.tscn).
+# CrtFace only manages its own face-canvas visibility and CRT effects.
+
+# Embedded Screen HUD Overlay Nodes (face screen only — hidden on terminal/hyperpad)
+@onready var hp_label: Label = %HpLabel
+@onready var hp_bar: ProgressBar = %HpBar
+@onready var temp_hp_label: Label = %TempHpLabel
+
+@onready var badge_mage_armor: Label = %BadgeMageArmor
+@onready var badge_concentration: Label = %BadgeConcentration
+@onready var badge_overclocked: Label = %BadgeOverclocked
+@onready var badge_glitched: Label = %BadgeGlitched
+@onready var badge_stunned: Label = %BadgeStunned
+
+# Expression Matrix Patterns (10x10 bitmask arrays where 1 = lit, 0 = off)
+var patterns: Dictionary = {}
+var font_3x5: Dictionary = {}
+
+func _ready() -> void:
+	_init_expression_patterns()
+	_init_font()
+	
+	if face_canvas:
+		face_canvas.draw.connect(func() -> void: draw_unified_matrix(face_canvas))
+	
+	if not Engine.is_editor_hint():
+		StateManager.expression_changed.connect(_on_expression_changed)
+		StateManager.terminal_mode_changed.connect(_on_terminal_mode_changed)
+		StateManager.terminal_log_added.connect(_on_terminal_log_added)
+		StateManager.terminal_cleared.connect(_on_terminal_cleared)
+		StateManager.screen_mode_changed.connect(_on_screen_mode_changed)
+		StateManager.concentration_changed.connect(_on_concentration_changed)
+		StateManager.damage_taken.connect(_on_damage_taken)
+		StateManager.hp_changed.connect(_on_hp_changed)
+		StateManager.condition_toggled.connect(_on_condition_toggled)
+		StateManager.state_reloaded.connect(_refresh_hud_state)
+		
+		# Set initial state
+		var display_info: Dictionary = StateManager.state.get("display", {})
+		current_expression = StringName(display_info.get("expression", "neutral"))
+		_on_screen_mode_changed(StateManager.current_screen_mode)
+		
+		var conds: Dictionary = StateManager.state.get("conditions", {})
+		_on_concentration_changed(bool(conds.get("concentrating", false)), StateManager.active_concentration_spell)
+		
+		_init_terminal_history()
+		_refresh_hud_state()
+
+func _process(delta: float) -> void:
+	if is_concentrating and concentration_beacon and concentration_beacon.visible:
+		_conc_pulse_time += delta * 4.5
+		var pulse_val := (sin(_conc_pulse_time) + 1.0) * 0.5
+		if conc_led:
+			conc_led.color = Color(1.0, 0.2 + pulse_val * 0.6, 0.4 + pulse_val * 0.5, 1.0)
+		if conc_label:
+			conc_label.modulate.a = 0.8 + pulse_val * 0.2
+	var active_glitch := glitch_intensity
+	if current_expression == &"glitch":
+		active_glitch = maxf(active_glitch, 0.45)
+		
+	if crt_shader_overlay and crt_shader_overlay.material is ShaderMaterial:
+		(crt_shader_overlay.material as ShaderMaterial).set_shader_parameter("glitch_intensity", active_glitch)
+		
+	if glitch_intensity > 0.0:
+		glitch_intensity = maxf(0.0, glitch_intensity - delta * 1.5)
+		face_canvas.queue_redraw()
+		
+	if not terminal_container.visible:
+		_process_face_animations(delta)
+
+func _process_face_animations(delta: float) -> void:
+	var needs_redraw := false
+	
+	# Natural Blinking
+	blink_timer -= delta
+	if blink_timer <= 0.0:
+		if not is_blinking:
+			is_blinking = true
+			blink_timer = 0.15
+		else:
+			is_blinking = false
+			blink_timer = randf_range(3.0, 6.0)
+		needs_redraw = true
+		
+	# Idle eye glances (looking slightly left or right)
+	if current_expression == &"neutral":
+		glance_timer -= delta
+		if glance_timer <= 0.0:
+			if glance_offset == Vector2i.ZERO:
+				var dir := -2 if randf() < 0.5 else 2
+				glance_offset = Vector2i(dir, 0)
+				glance_timer = 1.2
+			else:
+				glance_offset = Vector2i.ZERO
+				glance_timer = randf_range(4.0, 8.0)
+			needs_redraw = true
+	else:
+		if glance_offset != Vector2i.ZERO:
+			glance_offset = Vector2i.ZERO
+			needs_redraw = true
+
+	# Offline floating Z's animation
+	if current_expression == &"offline":
+		z_spawn_timer -= delta
+		if z_spawn_timer <= 0.0:
+			z_spawn_timer = randf_range(1.0, 1.8)
+			# Spawn new Z particle above right eye
+			var center_c := grid_cols / 2
+			var center_r := grid_rows / 2
+			z_particles.append({
+				"col": float(center_c + 12),
+				"row": float(center_r - 6),
+				"char": "Z" if randf() < 0.6 else "z",
+				"life": 0.0,
+				"max_life": 2.8
+			})
+			
+		var i := z_particles.size() - 1
+		while i >= 0:
+			var p: Dictionary = z_particles[i]
+			p["col"] += 1.8 * delta
+			p["row"] -= 3.2 * delta
+			p["life"] += delta
+			if float(p["life"]) >= float(p["max_life"]):
+				z_particles.remove_at(i)
+			i -= 1
+		needs_redraw = true
+	else:
+		if not z_particles.is_empty():
+			z_particles.clear()
+			needs_redraw = true
+			
+	if needs_redraw:
+		face_canvas.queue_redraw()
+
+func _init_font() -> void:
+	font_3x5["Z"] = [
+		"111",
+		"001",
+		"010",
+		"100",
+		"111"
+	]
+	font_3x5["z"] = [
+		"000",
+		"000",
+		"111",
+		"010",
+		"111"
+	]
+	font_3x5["!"] = [
+		"1",
+		"1",
+		"1",
+		"0",
+		"1"
+	]
+	font_3x5["?"] = [
+		"111",
+		"001",
+		"011",
+		"000",
+		"010"
+	]
+	font_3x5["<"] = [
+		"001",
+		"010",
+		"100",
+		"010",
+		"001"
+	]
+	font_3x5[">"] = [
+		"100",
+		"010",
+		"001",
+		"010",
+		"100"
+	]
+
+func _init_expression_patterns() -> void:
+	patterns[&"neutral_eye"] = [
+		"0000000000",
+		"0011111100",
+		"0111111110",
+		"0111111110",
+		"0111111110",
+		"0111111110",
+		"0111111110",
+		"0111111110",
+		"0011111100",
+		"0000000000"
+	]
+	
+	patterns[&"blink_eye"] = [
+		"0000000000",
+		"0000000000",
+		"0000000000",
+		"0000000000",
+		"0111111110",
+		"0111111110",
+		"0000000000",
+		"0000000000",
+		"0000000000",
+		"0000000000"
+	]
+	
+	patterns[&"happy_eye"] = [
+		"0000000000",
+		"0001111000",
+		"0011001100",
+		"0110000110",
+		"1100000011",
+		"1100000011",
+		"0000000000",
+		"0000000000",
+		"0000000000",
+		"0000000000"
+	]
+	
+	patterns[&"combat_left"] = [
+		"1111000000",
+		"0111110000",
+		"0011111100",
+		"0001111110",
+		"0000111111",
+		"0001111110",
+		"0011111100",
+		"0111110000",
+		"1111000000",
+		"0000000000"
+	]
+	
+	patterns[&"combat_right"] = [
+		"0000001111",
+		"0000111110",
+		"0011111100",
+		"0111111000",
+		"1111110000",
+		"0111111000",
+		"0011111100",
+		"0000111110",
+		"0000001111",
+		"0000000000"
+	]
+	
+	patterns[&"skeptical_left"] = patterns[&"neutral_eye"]
+	patterns[&"skeptical_right"] = patterns[&"blink_eye"]
+	
+	patterns[&"offline_eye"] = [
+		"0000000000",
+		"0000000000",
+		"0000000000",
+		"0000000000",
+		"0001111000",
+		"0001111000",
+		"0000000000",
+		"0000000000",
+		"0000000000",
+		"0000000000"
+	]
+	
+	# Mouth Patterns (20 cols x 5 rows)
+	patterns[&"neutral_mouth"] = [
+		"00000000000000000000",
+		"00000000000000000000",
+		"00001111111111110000",
+		"00001111111111110000",
+		"00000000000000000000"
+	]
+	
+	patterns[&"happy_mouth"] = [
+		"00000000000000000000",
+		"00100000000000000100",
+		"00011000000000011000",
+		"00000111111111100000",
+		"00000000000000000000"
+	]
+	
+	patterns[&"combat_mouth"] = [
+		"00000000000000000000",
+		"00000111111111100000",
+		"00011000000000011000",
+		"00100000000000000100",
+		"00000000000000000000"
+	]
+	
+	patterns[&"offline_mouth"] = [
+		"00000000000000000000",
+		"00000000000000000000",
+		"00000000111100000000",
+		"00000000000000000000",
+		"00000000000000000000"
+	]
+
+func _on_expression_changed(expr: StringName) -> void:
+	current_expression = expr
+	face_canvas.queue_redraw()
+
+func _on_damage_taken(_amount: int, is_critical: bool) -> void:
+	glitch_intensity = 1.0 if is_critical else 0.6
+	face_canvas.queue_redraw()
+
+func _on_screen_mode_changed(mode: StringName) -> void:
+	var is_face := (mode == &"face")
+	face_canvas.visible = is_face
+	# HUD overlay (HP bar, condition badges, concentration beacon) is
+	# only relevant on the face screen — hide it on terminal & hyperpad.
+	if screen_hud_overlay:
+		screen_hud_overlay.visible = is_face
+	terminal_container.visible = (mode == &"terminal")
+	if spell_datastore:
+		spell_datastore.visible = (mode == &"hyperpad")
+	if mode == &"terminal":
+		_scroll_terminal_to_bottom()
+
+func _on_terminal_mode_changed(enabled: bool) -> void:
+	# Defer to screen_mode_changed as the authoritative source.
+	# When set_screen_mode("hyperpad") fires, it emits terminal_mode_changed(false)
+	# which must NOT snap us back to face — only toggle between face <-> terminal
+	# when the StateManager agrees we are in one of those two modes.
+	var current_mode: StringName = StateManager.current_screen_mode
+	if current_mode == &"hyperpad":
+		return
+	_on_screen_mode_changed(&"terminal" if enabled else &"face")
+
+func _on_concentration_changed(active: bool, spell_name: String) -> void:
+	is_concentrating = active
+	conc_spell_name = spell_name
+	if not concentration_beacon or not conc_label:
+		return
+		
+	if active:
+		concentration_beacon.visible = true
+		var name_str := spell_name if spell_name != "" else "ACTIVE"
+		conc_label.text = "(( • )) LINK LOCKED // [CONC: %s]" % name_str.to_upper()
+		conc_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2, 1.0))
+		if conc_led:
+			conc_led.color = Color(1.0, 0.35, 0.65, 1.0)
+	else:
+		if concentration_beacon.visible:
+			# Glitch / link severed alert flash
+			conc_label.text = "(( X )) SIGNAL LOST // CONCENTRATION SEVERED"
+			conc_label.add_theme_color_override("font_color", Color(1.0, 0.2, 0.2, 1.0))
+			if conc_led:
+				conc_led.color = Color(1.0, 0.1, 0.1, 1.0)
+			var tw := create_tween()
+			tw.tween_interval(1.4)
+			tw.tween_callback(func() -> void:
+				if not is_concentrating and concentration_beacon:
+					concentration_beacon.visible = false
+			)
+		else:
+			concentration_beacon.visible = false
+
+func _init_terminal_history() -> void:
+	if not terminal_text:
+		return
+	var history: Array = StateManager.state.get("display", {}).get("terminal_history", [])
+	terminal_text.clear()
+	for line in history:
+		terminal_text.append_text("[color=#00ff66]> " + str(line) + "[/color]\n")
+	_scroll_terminal_to_bottom()
+
+func _on_terminal_log_added(message: String) -> void:
+	if terminal_text:
+		terminal_text.append_text("[color=#00ff66]> " + message + "[/color]\n")
+		_scroll_terminal_to_bottom()
+
+func _on_terminal_cleared() -> void:
+	if terminal_text:
+		terminal_text.clear()
+
+func _scroll_terminal_to_bottom() -> void:
+	await get_tree().process_frame
+	if terminal_container:
+		terminal_container.scroll_vertical = int(terminal_container.get_v_scroll_bar().max_value)
+
+# --- Screen HUD Overlay (Top-Left HP & Bottom-Right Flags) ---
+# These are lightweight label/bar nodes overlaid on the face screen only.
+# Logic kept consistent with VitalsPanel: same color thresholds and formatting.
+
+func _refresh_hud_state() -> void:
+	var vitals: Dictionary = StateManager.state.get("vitals", {})
+	_on_hp_changed(
+		int(vitals.get("current_hp", 32)),
+		int(vitals.get("max_hp", 32)),
+		int(vitals.get("temp_hp", 0))
+	)
+	var conditions: Dictionary = StateManager.state.get("conditions", {})
+	for cond: String in conditions.keys():
+		_on_condition_toggled(StringName(cond), type_convert(conditions[cond], TYPE_BOOL))
+
+func _on_hp_changed(current: int, max_hp: int, temp_hp: int) -> void:
+	if hp_label:
+		hp_label.text = "CORE: %d / %d HP" % [current, max_hp]
+	if hp_bar:
+		hp_bar.max_value = max_hp
+		hp_bar.value = current
+		var ratio := float(current) / float(maxi(1, max_hp))
+		var bar_color := Color(0.0, 0.95, 0.6, 1.0) # Healthy cyan-green
+		if ratio <= 0.0:
+			bar_color = Color(0.4, 0.1, 0.1, 1.0)  # Offline
+		elif ratio <= 0.25:
+			bar_color = Color(1.0, 0.2, 0.2, 1.0)  # Danger red
+		elif ratio <= 0.5:
+			bar_color = Color(1.0, 0.75, 0.1, 1.0) # Warning amber
+		hp_bar.modulate = bar_color
+	if temp_hp_label:
+		if temp_hp > 0:
+			temp_hp_label.text = "[+%d SHIELD]" % temp_hp
+			temp_hp_label.visible = true
+		else:
+			temp_hp_label.visible = false
+
+func _on_condition_toggled(cond_name: StringName, active: bool) -> void:
+	var badge: Label = null
+	match cond_name:
+		&"mage_armor":    badge = badge_mage_armor
+		&"concentrating": badge = badge_concentration
+		&"overclocked":   badge = badge_overclocked
+		&"glitched":      badge = badge_glitched
+		&"stunned":       badge = badge_stunned
+	if badge:
+		if active:
+			badge.add_theme_color_override("font_color", Color(1.0, 0.9, 0.2, 1.0))
+			badge.modulate.a = 1.0
+		else:
+			badge.add_theme_color_override("font_color", Color(0.3, 0.35, 0.4, 0.4))
+			badge.modulate.a = 0.35
+
+
+# --- Unified Full-Screen Dot Matrix Buffer Methods ---
+
+func set_pixel(c: int, r: int, lit: bool = true) -> void:
+	if c >= 0 and c < grid_cols and r >= 0 and r < grid_rows:
+		matrix_buffer[r * grid_cols + c] = 1 if lit else 0
+
+func stamp_pattern(pattern: Array, start_c: int, start_r: int) -> void:
+	for r: int in range(pattern.size()):
+		var row_str: String = pattern[r]
+		for c: int in range(row_str.length()):
+			if row_str[c] == "1":
+				set_pixel(start_c + c, start_r + r, true)
+
+func stamp_char(char_key: String, start_c: int, start_r: int) -> void:
+	if font_3x5.has(char_key):
+		stamp_pattern(font_3x5[char_key], start_c, start_r)
+
+func stamp_text(text: String, start_c: int, start_r: int, letter_spacing: int = 1) -> void:
+	var cur_c := start_c
+	for i in range(text.length()):
+		var ch := text[i]
+		if font_3x5.has(ch):
+			var pat: Array = font_3x5[ch]
+			var char_w := 3
+			if not pat.is_empty():
+				char_w = pat[0].length()
+			stamp_pattern(pat, cur_c, start_r)
+			cur_c += char_w + letter_spacing
+		elif ch == " ":
+			cur_c += 3
+
+# --- Unified Matrix Drawing ---
+
+func draw_unified_matrix(canvas: Control) -> void:
+	var canvas_size: Vector2 = canvas.size
+	if canvas_size.x < 100.0 or canvas_size.y < 100.0:
+		return
+		
+	# Calculate full-screen matrix dimensions
+	grid_cols = maxi(10, int((canvas_size.x - 24.0) / dot_spacing))
+	grid_rows = maxi(10, int((canvas_size.y - 24.0) / dot_spacing))
+	var start_x: float = (canvas_size.x - float(grid_cols - 1) * dot_spacing) * 0.5
+	var start_y: float = (canvas_size.y - float(grid_rows - 1) * dot_spacing) * 0.5
+	
+	# Prepare buffer
+	var total_pixels := grid_cols * grid_rows
+	if matrix_buffer.size() != total_pixels:
+		matrix_buffer.resize(total_pixels)
+	matrix_buffer.fill(0)
+	
+	# Determine palette
+	var active_color := primary_color
+	if current_expression == &"combat":
+		active_color = combat_color
+	elif current_expression == &"offline":
+		active_color = offline_color
+	elif glitch_intensity > 0.0 or current_expression == &"glitch":
+		active_color = glitch_color
+		
+	# Choose expression patterns
+	var left_pat: Array = patterns.get(&"neutral_eye", [])
+	var right_pat: Array = patterns.get(&"neutral_eye", [])
+	var mouth_pat: Array = patterns.get(&"neutral_mouth", [])
+	
+	if is_blinking:
+		left_pat = patterns[&"blink_eye"]
+		right_pat = patterns[&"blink_eye"]
+	else:
+		match current_expression:
+			&"happy":
+				left_pat = patterns[&"happy_eye"]
+				right_pat = patterns[&"happy_eye"]
+				mouth_pat = patterns[&"happy_mouth"]
+			&"skeptical":
+				left_pat = patterns[&"skeptical_left"]
+				right_pat = patterns[&"skeptical_right"]
+				mouth_pat = patterns[&"neutral_mouth"]
+			&"combat":
+				left_pat = patterns[&"combat_left"]
+				right_pat = patterns[&"combat_right"]
+				mouth_pat = patterns[&"combat_mouth"]
+			&"offline":
+				left_pat = patterns[&"offline_eye"]
+				right_pat = patterns[&"offline_eye"]
+				mouth_pat = patterns[&"offline_mouth"]
+			&"glitch":
+				mouth_pat = patterns[&"combat_mouth"]
+
+	# Position face on the unified grid
+	var center_c := (grid_cols / 2) + face_offset.x
+	var center_r := (grid_rows / 2) + face_offset.y
+	
+	var left_eye_c := center_c - 14 + glance_offset.x
+	var left_eye_r := center_r - 8 + glance_offset.y
+	var right_eye_c := center_c + 4 + glance_offset.x
+	var right_eye_r := center_r - 8 + glance_offset.y
+	var mouth_c := center_c - 10
+	var mouth_r := center_r + 6
+	
+	# Stamp Eyes & Mouth onto the unified matrix
+	stamp_pattern(left_pat, left_eye_c, left_eye_r)
+	stamp_pattern(right_pat, right_eye_c, right_eye_r)
+	stamp_pattern(mouth_pat, mouth_c, mouth_r)
+	
+	# Stamp additional context features
+	if current_expression == &"offline":
+		for p: Dictionary in z_particles:
+			stamp_char(String(p["char"]), int(p["col"]), int(p["row"]))
+	elif current_expression == &"combat":
+		stamp_text("<<<", 4, center_r - 2)
+		stamp_text(">>>", grid_cols - 10, center_r - 2)
+		
+	# Apply glitch bit-flips across whole matrix when active
+	var is_glitching := (glitch_intensity > 0.0) or (current_expression == &"glitch")
+	if is_glitching:
+		var glitch_chance := 0.04 + (glitch_intensity * 0.12)
+		for idx in range(total_pixels):
+			if randf() < glitch_chance:
+				matrix_buffer[idx] = 1 if matrix_buffer[idx] == 0 else 0
+				
+	# Single-pass render of the entire physical matrix
+	for r: int in range(grid_rows):
+		var row_offset := r * grid_cols
+		var py := start_y + float(r) * dot_spacing
+		for c: int in range(grid_cols):
+			var px := start_x + float(c) * dot_spacing
+			var pos := Vector2(px, py)
+			
+			if matrix_buffer[row_offset + c] == 1:
+				# Outer phosphor glow
+				canvas.draw_circle(pos, dot_radius * 1.5, Color(active_color.r, active_color.g, active_color.b, 0.22))
+				# Core bright LED dot
+				canvas.draw_circle(pos, dot_radius, active_color)
+			else:
+				# Unlit dot
+				canvas.draw_circle(pos, dot_radius * 0.6, unlit_color)

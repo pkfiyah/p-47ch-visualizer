@@ -1,0 +1,425 @@
+[gd_scene load_steps=2 format=3 uid="uid://c6xk42a3pyd0m"]
+
+[ext_resource type="Script" path="res://scripts/control_panel.gd" id="1_cpanel"]
+
+[node name="ControlPanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_cpanel")
+
+[node name="PanelBackground" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.12, 0.13, 0.15, 1)
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer"]
+layout_mode = 2
+
+[node name="MainVBox" type="VBoxContainer" parent="MarginContainer/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "P-47CH CONTROL DECK (SECONDARY MONITOR)"
+horizontal_alignment = 1
+
+[node name="HSeparator1" type="HSeparator" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+
+[node name="VitalsSection" type="VBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SectionTitle" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/VitalsSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "== VITALS & HEALTH =="
+
+[node name="HpLabel" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/VitalsSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+text = "HP: 32 / 32"
+
+[node name="DamageHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/VitalsSection"]
+layout_mode = 2
+
+[node name="DamageSpin" type="SpinBox" parent="MarginContainer/ScrollContainer/MainVBox/VitalsSection/DamageHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 1.0
+max_value = 999.0
+value = 5.0
+
+[node name="DamageButton" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/VitalsSection/DamageHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Take Damage (-HP)"
+
+[node name="HealHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/VitalsSection"]
+layout_mode = 2
+
+[node name="HealSpin" type="SpinBox" parent="MarginContainer/ScrollContainer/MainVBox/VitalsSection/HealHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = 1.0
+max_value = 999.0
+value = 5.0
+
+[node name="HealButton" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/VitalsSection/HealHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Heal (+HP)"
+
+[node name="TempHpHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/VitalsSection"]
+layout_mode = 2
+
+[node name="TempHpSpin" type="SpinBox" parent="MarginContainer/ScrollContainer/MainVBox/VitalsSection/TempHpHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+max_value = 100.0
+
+[node name="SetTempHpButton" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/VitalsSection/TempHpHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Set Temp HP"
+
+[node name="HSeparator2" type="HSeparator" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+
+[node name="SpellSection" type="VBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SectionTitle" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "== SPELL SLOTS & DRIVES =="
+
+[node name="Slot1HBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection"]
+layout_mode = 2
+
+[node name="Slot1Label" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot1HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Lvl 1 Slots: 4 / 4"
+
+[node name="UseSlot1Btn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot1HBox"]
+layout_mode = 2
+text = "Use (-1)"
+
+[node name="RestoreSlot1Btn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot1HBox"]
+layout_mode = 2
+text = "Restore (+1)"
+
+[node name="Slot2HBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection"]
+layout_mode = 2
+
+[node name="Slot2Label" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot2HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Lvl 2 Slots: 3 / 3"
+
+[node name="UseSlot2Btn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot2HBox"]
+layout_mode = 2
+text = "Use (-1)"
+
+[node name="RestoreSlot2Btn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot2HBox"]
+layout_mode = 2
+text = "Restore (+1)"
+
+[node name="Slot3HBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection"]
+layout_mode = 2
+
+[node name="Slot3Label" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot3HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Lvl 3 Slots: 3 / 3"
+
+[node name="UseSlot3Btn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot3HBox"]
+layout_mode = 2
+text = "Use (-1)"
+
+[node name="RestoreSlot3Btn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot3HBox"]
+layout_mode = 2
+text = "Restore (+1)"
+
+[node name="RestHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection"]
+layout_mode = 2
+
+[node name="LongRestBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection/RestHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Full Long Rest"
+
+[node name="CacheRefreshBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/SpellSection/RestHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Cache Refresh"
+
+[node name="HSeparator3" type="HSeparator" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+
+[node name="HyperpadSection" type="VBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SectionTitle" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "== HYPERPAD SPELL DECK & CRT MODES =="
+
+[node name="ScreenModesHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ShowFaceBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ScreenModesHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Show Face"
+
+[node name="ShowTerminalBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ScreenModesHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Show Log"
+
+[node name="ShowHyperpadBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ScreenModesHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Show Spells"
+
+[node name="SpellSelectHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SpellOptionBtn" type="OptionButton" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/SpellSelectHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="InspectSpellBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/SpellSelectHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Inspect"
+
+[node name="CastSpellBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/SpellSelectHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Cast Routine"
+
+[node name="ConcHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ActiveConcLabel" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ConcHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Concentration: INACTIVE"
+
+[node name="BreakConcBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ConcHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Break Concentration"
+
+[node name="HSeparator3b" type="HSeparator" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+
+[node name="ExpressionSection" type="VBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SectionTitle" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/ExpressionSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "== CRT FACE & EXPRESSIONS =="
+
+[node name="ExprGrid" type="GridContainer" parent="MarginContainer/ScrollContainer/MainVBox/ExpressionSection"]
+layout_mode = 2
+columns = 3
+
+[node name="NeutralBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Neutral"
+
+[node name="HappyBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Happy"
+
+[node name="SkepticalBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Skeptical"
+
+[node name="CombatBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Combat"
+
+[node name="GlitchBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Glitch"
+
+[node name="OfflineBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Offline"
+
+[node name="ToggleTerminalBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/ExpressionSection"]
+layout_mode = 2
+text = "Toggle Terminal Mode (Text / Emotes)"
+
+[node name="HSeparator4" type="HSeparator" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+
+[node name="ConditionsSection" type="VBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="SectionTitle" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/ConditionsSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "== CONDITIONS & STATUS =="
+
+[node name="CondMageArmor" type="CheckBox" parent="MarginContainer/ScrollContainer/MainVBox/ConditionsSection"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Mage Armor Active (+3 AC)"
+
+[node name="CondConcentrating" type="CheckBox" parent="MarginContainer/ScrollContainer/MainVBox/ConditionsSection"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Concentrating"
+
+[node name="CondOverclocked" type="CheckBox" parent="MarginContainer/ScrollContainer/MainVBox/ConditionsSection"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Overclocked"
+
+[node name="CondGlitched" type="CheckBox" parent="MarginContainer/ScrollContainer/MainVBox/ConditionsSection"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Glitched / Disrupted"
+
+[node name="CondStunned" type="CheckBox" parent="MarginContainer/ScrollContainer/MainVBox/ConditionsSection"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Stunned / Paralyzed"
+
+[node name="HSeparator5" type="HSeparator" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+
+[node name="TerminalSection" type="VBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SectionTitle" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/TerminalSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "== SEND TERMINAL LOG / BROADCAST =="
+
+[node name="TerminalHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/TerminalSection"]
+layout_mode = 2
+
+[node name="LogInput" type="LineEdit" parent="MarginContainer/ScrollContainer/MainVBox/TerminalSection/TerminalHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Type message to appear on CRT terminal..."
+
+[node name="SendLogBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/TerminalSection/TerminalHBox"]
+layout_mode = 2
+text = "Send Log"
+
+[node name="TerminalActionsHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/TerminalSection"]
+layout_mode = 2
+
+[node name="ClearTerminalBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/TerminalSection/TerminalActionsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Clear Log"
+
+[node name="ResetBootBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/TerminalSection/TerminalActionsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reset Boot"
+
+[node name="InjectJargonBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/TerminalSection/TerminalActionsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Inject Clutter"
+
+[node name="HotfixLabel" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/TerminalSection"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Hotfix: 5/5"
+
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/VitalsSection/DamageHBox/DamageButton" to="." method="_on_damage_button_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/VitalsSection/HealHBox/HealButton" to="." method="_on_heal_button_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/VitalsSection/TempHpHBox/SetTempHpButton" to="." method="_on_set_temp_hp_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot1HBox/UseSlot1Btn" to="." method="_on_use_slot_pressed" binds= [1]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot1HBox/RestoreSlot1Btn" to="." method="_on_restore_slot_pressed" binds= [1]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot2HBox/UseSlot2Btn" to="." method="_on_use_slot_pressed" binds= [2]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot2HBox/RestoreSlot2Btn" to="." method="_on_restore_slot_pressed" binds= [2]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot3HBox/UseSlot3Btn" to="." method="_on_use_slot_pressed" binds= [3]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/SpellSection/Slot3HBox/RestoreSlot3Btn" to="." method="_on_restore_slot_pressed" binds= [3]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/SpellSection/RestHBox/LongRestBtn" to="." method="_on_long_rest_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/SpellSection/RestHBox/CacheRefreshBtn" to="." method="_on_cache_refresh_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid/NeutralBtn" to="." method="_on_expression_button_pressed" binds= ["neutral"]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid/HappyBtn" to="." method="_on_expression_button_pressed" binds= ["happy"]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid/SkepticalBtn" to="." method="_on_expression_button_pressed" binds= ["skeptical"]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid/CombatBtn" to="." method="_on_expression_button_pressed" binds= ["combat"]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid/GlitchBtn" to="." method="_on_expression_button_pressed" binds= ["glitch"]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid/OfflineBtn" to="." method="_on_expression_button_pressed" binds= ["offline"]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ToggleTerminalBtn" to="." method="_on_toggle_terminal_pressed"]
+[connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/ConditionsSection/CondMageArmor" to="." method="_on_condition_checkbox_toggled" binds= ["mage_armor"]]
+[connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/ConditionsSection/CondConcentrating" to="." method="_on_condition_checkbox_toggled" binds= ["concentrating"]]
+[connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/ConditionsSection/CondOverclocked" to="." method="_on_condition_checkbox_toggled" binds= ["overclocked"]]
+[connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/ConditionsSection/CondGlitched" to="." method="_on_condition_checkbox_toggled" binds= ["glitched"]]
+[connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/ConditionsSection/CondStunned" to="." method="_on_condition_checkbox_toggled" binds= ["stunned"]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/TerminalSection/TerminalHBox/SendLogBtn" to="." method="_on_send_log_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/TerminalSection/TerminalActionsHBox/ClearTerminalBtn" to="." method="_on_clear_terminal_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/TerminalSection/TerminalActionsHBox/ResetBootBtn" to="." method="_on_reset_boot_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/TerminalSection/TerminalActionsHBox/InjectJargonBtn" to="." method="_on_inject_jargon_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ScreenModesHBox/ShowFaceBtn" to="." method="_on_show_face_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ScreenModesHBox/ShowTerminalBtn" to="." method="_on_show_terminal_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ScreenModesHBox/ShowHyperpadBtn" to="." method="_on_show_hyperpad_pressed"]
+[connection signal="item_selected" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/SpellSelectHBox/SpellOptionBtn" to="." method="_on_spell_option_selected"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/SpellSelectHBox/InspectSpellBtn" to="." method="_on_inspect_spell_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/SpellSelectHBox/CastSpellBtn" to="." method="_on_cast_spell_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ConcHBox/BreakConcBtn" to="." method="_on_break_conc_pressed"]

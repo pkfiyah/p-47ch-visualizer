@@ -1,0 +1,221 @@
+[gd_scene load_steps=4 format=3 uid="uid://b5gqvw64m8qye"]
+
+[ext_resource type="Script" path="res://scripts/crt_face.gd" id="1_cface"]
+[ext_resource type="Shader" path="res://shaders/crt_screen.gdshader" id="2_shader"]
+[ext_resource type="PackedScene" uid="uid://bvx4y91km3e1q" path="res://scenes/spell_datastore.tscn" id="3_spells"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
+shader = ExtResource("2_shader")
+shader_parameter/aberration_amount = 0.0025
+shader_parameter/brightness_boost = 1.15
+shader_parameter/curvature = 0.025
+shader_parameter/flicker_speed = 15.0
+shader_parameter/glitch_intensity = 0.0
+shader_parameter/scanline_count = 540.0
+shader_parameter/scanline_intensity = 0.22
+shader_parameter/vignette_intensity = 0.45
+
+[node name="CrtFace" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_cface")
+
+[node name="DarkRecess" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.04, 0.05, 1)
+
+[node name="FaceCanvas" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TerminalContainer" type="ScrollContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 48.0
+offset_right = -24.0
+offset_bottom = -48.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TerminalText" type="RichTextLabel" parent="TerminalContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(0.1, 0.95, 0.4, 1)
+theme_override_font_sizes/normal_font_size = 18
+bbcode_enabled = true
+text = "[color=#00ff66]> P-47CH OS v4.7 INITIALIZED[/color]"
+scroll_following = true
+
+[node name="SpellDatastore" parent="." instance=ExtResource("3_spells")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+
+[node name="ScreenHudOverlay" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ConcentrationBeacon" type="PanelContainer" parent="ScreenHudOverlay"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -520.0
+offset_top = 20.0
+offset_right = -32.0
+offset_bottom = 60.0
+grow_horizontal = 0
+
+[node name="BeaconMargin" type="MarginContainer" parent="ScreenHudOverlay/ConcentrationBeacon"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 4
+
+[node name="BeaconHBox" type="HBoxContainer" parent="ScreenHudOverlay/ConcentrationBeacon/BeaconMargin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ConcLed" type="ColorRect" parent="ScreenHudOverlay/ConcentrationBeacon/BeaconMargin/BeaconHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(10, 10)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(1, 0.35, 0.65, 1)
+
+[node name="ConcLabel" type="Label" parent="ScreenHudOverlay/ConcentrationBeacon/BeaconMargin/BeaconHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.8, 0.2, 1)
+theme_override_font_sizes/font_size = 13
+text = "(( • )) LINK LOCKED // [CONC: ACTIVE]"
+vertical_alignment = 1
+
+[node name="TopLeftVitals" type="VBoxContainer" parent="ScreenHudOverlay"]
+layout_mode = 1
+offset_left = 32.0
+offset_top = 24.0
+offset_right = 360.0
+offset_bottom = 80.0
+theme_override_constants/separation = 6
+
+[node name="HpHeaderHBox" type="HBoxContainer" parent="ScreenHudOverlay/TopLeftVitals"]
+layout_mode = 2
+
+[node name="HpLabel" type="Label" parent="ScreenHudOverlay/TopLeftVitals/HpHeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.8, 0.1, 1)
+theme_override_font_sizes/font_size = 16
+text = "CORE: 32 / 32 HP"
+
+[node name="TempHpLabel" type="Label" parent="ScreenHudOverlay/TopLeftVitals/HpHeaderHBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "[+0 SHIELD]"
+
+[node name="HpBar" type="ProgressBar" parent="ScreenHudOverlay/TopLeftVitals"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+max_value = 32.0
+step = 1.0
+value = 32.0
+show_percentage = false
+
+[node name="BottomRightFlags" type="HBoxContainer" parent="ScreenHudOverlay"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -580.0
+offset_top = -42.0
+offset_right = -24.0
+offset_bottom = -18.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="BadgeMageArmor" type="Label" parent="ScreenHudOverlay/BottomRightFlags"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.35)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
+theme_override_font_sizes/font_size = 13
+text = "[MAGE ARM]"
+
+[node name="BadgeConcentration" type="Label" parent="ScreenHudOverlay/BottomRightFlags"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.35)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
+theme_override_font_sizes/font_size = 13
+text = "[CONC]"
+
+[node name="BadgeOverclocked" type="Label" parent="ScreenHudOverlay/BottomRightFlags"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.35)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
+theme_override_font_sizes/font_size = 13
+text = "[OVERCLOCK]"
+
+[node name="BadgeGlitched" type="Label" parent="ScreenHudOverlay/BottomRightFlags"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.35)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
+theme_override_font_sizes/font_size = 13
+text = "[GLITCHED]"
+
+[node name="BadgeStunned" type="Label" parent="ScreenHudOverlay/BottomRightFlags"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.35)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
+theme_override_font_sizes/font_size = 13
+text = "[STUNNED]"
+
+[node name="CrtShaderOverlay" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_crt")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

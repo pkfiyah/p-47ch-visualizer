@@ -1,0 +1,252 @@
+[gd_scene format=3 uid="uid://bvx40a1km3e1q"]
+
+[ext_resource type="Script" uid="uid://crflanaihwacs" path="res://scripts/spell_datastore.gd" id="1_script"]
+[ext_resource type="Theme" uid="uid://48w0qofuaij3" path="res://themes/default_stat_text.tres" id="2_theme"]
+
+[node name="SpellDatastore" type="Control" unique_id=1929497973]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BgPlate" type="ColorRect" parent="." unique_id=386018310]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.05, 0.07, 0.95)
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=1131710615]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 28
+
+[node name="VBox" type="VBoxContainer" parent="Margin" unique_id=1892094269]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderHBox" type="HBoxContainer" parent="Margin/VBox" unique_id=114606297]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="TitleLabel" type="Label" parent="Margin/VBox/HeaderHBox" unique_id=694710546]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "HYPERPAD DATASTORE // ACTIVE MEMORY ROM [10 PREPARED]"
+
+[node name="FilterHBox" type="HBoxContainer" parent="Margin/VBox/HeaderHBox" unique_id=1350682332]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FilterAll" type="Button" parent="Margin/VBox/HeaderHBox/FilterHBox" unique_id=40302255]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ALL"
+
+[node name="FilterPrep" type="Button" parent="Margin/VBox/HeaderHBox/FilterHBox" unique_id=52432705]
+unique_name_in_owner = true
+layout_mode = 2
+text = "PREP (10)"
+
+[node name="FilterCantrips" type="Button" parent="Margin/VBox/HeaderHBox/FilterHBox" unique_id=1251104511]
+unique_name_in_owner = true
+layout_mode = 2
+text = "CANTRIPS"
+
+[node name="FilterLvl1" type="Button" parent="Margin/VBox/HeaderHBox/FilterHBox" unique_id=1707990244]
+unique_name_in_owner = true
+layout_mode = 2
+text = "LVL 1"
+
+[node name="FilterLvl2" type="Button" parent="Margin/VBox/HeaderHBox/FilterHBox" unique_id=206342611]
+unique_name_in_owner = true
+layout_mode = 2
+text = "LVL 2"
+
+[node name="FilterLvl3" type="Button" parent="Margin/VBox/HeaderHBox/FilterHBox" unique_id=1270566852]
+unique_name_in_owner = true
+layout_mode = 2
+text = "LVL 3"
+
+[node name="HSeparator1" type="HSeparator" parent="Margin/VBox" unique_id=1925086523]
+layout_mode = 2
+
+[node name="MainHBox" type="HBoxContainer" parent="Margin/VBox" unique_id=448993571]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="LeftDirectoryPanel" type="VBoxContainer" parent="Margin/VBox/MainHBox" unique_id=1737689722]
+custom_minimum_size = Vector2(400, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DirectoryLabel" type="Label" parent="Margin/VBox/MainHBox/LeftDirectoryPanel" unique_id=1520093242]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.7, 0.75, 1)
+theme_override_font_sizes/font_size = 13
+text = "INDEX // SELECT ROUTINE TO INSPECT:"
+
+[node name="SpellListScroll" type="ScrollContainer" parent="Margin/VBox/MainHBox/LeftDirectoryPanel" unique_id=1459940214]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="SpellListVBox" type="VBoxContainer" parent="Margin/VBox/MainHBox/LeftDirectoryPanel/SpellListScroll" unique_id=1160294590]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="VSeparator" type="VSeparator" parent="Margin/VBox/MainHBox" unique_id=485049401]
+layout_mode = 2
+
+[node name="RightCardPanel" type="VBoxContainer" parent="Margin/VBox/MainHBox" unique_id=457393710]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="SpellCardHeaderHBox" type="HBoxContainer" parent="Margin/VBox/MainHBox/RightCardPanel" unique_id=1330565096]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SpellTitle" type="Label" parent="Margin/VBox/MainHBox/RightCardPanel/SpellCardHeaderHBox" unique_id=1791185976]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.8, 0.15, 1)
+theme_override_font_sizes/font_size = 22
+text = "G-FORCE CRUSH"
+
+[node name="LevelBadge" type="Label" parent="Margin/VBox/MainHBox/RightCardPanel/SpellCardHeaderHBox" unique_id=961750178]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.75, 0.1, 1)
+theme_override_font_sizes/font_size = 14
+text = "[LEVEL 3]"
+
+[node name="PrepBadge" type="Label" parent="Margin/VBox/MainHBox/RightCardPanel/SpellCardHeaderHBox" unique_id=1843606816]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.1, 0.95, 0.4, 1)
+theme_override_font_sizes/font_size = 14
+text = "[PREPARED]"
+
+[node name="ConcBadge" type="Label" parent="Margin/VBox/MainHBox/RightCardPanel/SpellCardHeaderHBox" unique_id=1099030637]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.3, 0.6, 1)
+theme_override_font_sizes/font_size = 14
+text = "[CONCENTRATION]"
+
+[node name="RitualBadge" type="Label" parent="Margin/VBox/MainHBox/RightCardPanel/SpellCardHeaderHBox" unique_id=900480322]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "[RITUAL]"
+
+[node name="TelemetryCard" type="ColorRect" parent="Margin/VBox/MainHBox/RightCardPanel" unique_id=1694291495]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+color = Color(0.08, 0.1, 0.13, 1)
+
+[node name="Margin" type="MarginContainer" parent="Margin/VBox/MainHBox/RightCardPanel/TelemetryCard" unique_id=1108611366]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="Grid" type="GridContainer" parent="Margin/VBox/MainHBox/RightCardPanel/TelemetryCard/Margin" unique_id=54381965]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 6
+columns = 3
+
+[node name="MetaAction" type="Label" parent="Margin/VBox/MainHBox/RightCardPanel/TelemetryCard/Margin/Grid" unique_id=326326716]
+unique_name_in_owner = true
+layout_mode = 2
+theme = ExtResource("2_theme")
+theme_override_colors/font_color = Color(0.9, 0.9, 0.85, 1)
+text = "ACTION: Action"
+
+[node name="MetaRange" type="Label" parent="Margin/VBox/MainHBox/RightCardPanel/TelemetryCard/Margin/Grid" unique_id=87216578]
+unique_name_in_owner = true
+layout_mode = 2
+theme = ExtResource("2_theme")
+theme_override_colors/font_color = Color(0.9, 0.9, 0.85, 1)
+text = "RANGE: 90ft (30ft Cube)"
+
+[node name="MetaDuration" type="Label" parent="Margin/VBox/MainHBox/RightCardPanel/TelemetryCard/Margin/Grid" unique_id=352151014]
+unique_name_in_owner = true
+layout_mode = 2
+theme = ExtResource("2_theme")
+theme_override_colors/font_color = Color(0.9, 0.9, 0.85, 1)
+text = "DURATION: Instant"
+
+[node name="MetaComponents" type="Label" parent="Margin/VBox/MainHBox/RightCardPanel/TelemetryCard/Margin/Grid" unique_id=702846118]
+unique_name_in_owner = true
+layout_mode = 2
+theme = ExtResource("2_theme")
+theme_override_colors/font_color = Color(0.9, 0.9, 0.85, 1)
+text = "COMP: V, S, M"
+
+[node name="MetaTarget" type="Label" parent="Margin/VBox/MainHBox/RightCardPanel/TelemetryCard/Margin/Grid" unique_id=1178923812]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme = ExtResource("2_theme")
+theme_override_colors/font_color = Color(0.9, 0.9, 0.85, 1)
+text = "TARGET: Creatures in 30ft Cube"
+
+[node name="DescScroll" type="ScrollContainer" parent="Margin/VBox/MainHBox/RightCardPanel" unique_id=1019339593]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="DescLabel" type="RichTextLabel" parent="Margin/VBox/MainHBox/RightCardPanel/DescScroll" unique_id=493133146]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme = ExtResource("2_theme")
+theme_override_font_sizes/normal_font_size = 14
+bbcode_enabled = true
+text = "// SPELL PAYLOAD"
+
+[node name="CardFooterHBox" type="HBoxContainer" parent="Margin/VBox/MainHBox/RightCardPanel" unique_id=486527204]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="CastButton" type="Button" parent="Margin/VBox/MainHBox/RightCardPanel/CardFooterHBox" unique_id=1539837221]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 42)
+layout_mode = 2
+text = "EXECUTE ROUTINE / CAST"
+
+[node name="CastStatus" type="Label" parent="Margin/VBox/MainHBox/RightCardPanel/CardFooterHBox" unique_id=2000221720]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.2, 1, 0.5, 1)
+theme_override_font_sizes/font_size = 13
+text = "STATUS: READY FOR COMPILATION"
+vertical_alignment = 1

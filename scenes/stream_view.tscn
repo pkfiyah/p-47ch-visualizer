@@ -1,0 +1,179 @@
+[gd_scene format=3 uid="uid://df7x8k1g7vpm0"]
+
+[ext_resource type="Script" uid="uid://c1v16pjbmbwkn" path="res://scripts/stream_view.gd" id="1_stream"]
+[ext_resource type="PackedScene" uid="uid://df7w18knp0q4s" path="res://scenes/stats_panel.tscn" id="2_stats"]
+[ext_resource type="PackedScene" uid="uid://c3m7q52vdvx5h" path="res://scenes/hard_drive_array.tscn" id="3_drives"]
+[ext_resource type="PackedScene" uid="uid://b5gqvw64m8qye" path="res://scenes/crt_face.tscn" id="4_face"]
+[ext_resource type="Shader" uid="uid://byy3qr3spyqpf" path="res://shaders/glitter_sheen.gdshader" id="5_x7ecw"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_jumke"]
+shader = ExtResource("5_x7ecw")
+shader_parameter/glitter_density = 300.000013775
+shader_parameter/glitter_size = 0.20000000787006
+shader_parameter/sparkle_speed = 0.10000000149012
+shader_parameter/ripple_intensity = 0.010000000475
+shader_parameter/ripple_speed = 0.80000003474012
+shader_parameter/ripple_width = 2.00000007125
+shader_parameter/ripple_softness = 0.80000001192093
+shader_parameter/glitter_color = Color(0.27999997, 1, 0.6760001, 1)
+shader_parameter/layer_opacity = 0.150000007125
+
+[node name="StreamView" type="Control" unique_id=526277719]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_stream")
+
+[node name="ChassisBeigeBg" type="ColorRect" parent="." unique_id=1131764235]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.78, 0.73, 0.64, 1)
+
+[node name="BezelShadow" type="ColorRect" parent="." unique_id=1609821918]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.66, 0.61, 0.52, 1)
+
+[node name="InnerChassisPlate" type="ColorRect" parent="." unique_id=160005029]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 18.0
+offset_right = -18.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.14, 0.15, 0.16, 1)
+
+[node name="Margin" type="MarginContainer" parent="InnerChassisPlate" unique_id=1790346217]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
+
+[node name="RootVBox" type="VBoxContainer" parent="InnerChassisPlate/Margin" unique_id=383818336]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ChassisHeaderBar" type="HBoxContainer" parent="InnerChassisPlate/Margin/RootVBox" unique_id=16907348]
+layout_mode = 2
+
+[node name="BadgePlate" type="Label" parent="InnerChassisPlate/Margin/RootVBox/ChassisHeaderBar" unique_id=381938966]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.55, 0.58, 0.6, 1)
+theme_override_font_sizes/font_size = 13
+text = "[ MODEL: P-47CH // DESIGNATION: ANITRON GRIDRUNNER // SUBCLASS: HYPERCODER // LVL 6 ]"
+
+[node name="SerialPlate" type="Label" parent="InnerChassisPlate/Margin/RootVBox/ChassisHeaderBar" unique_id=2026350673]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.58, 0.6, 1)
+theme_override_font_sizes/font_size = 13
+text = "NEON ODYSSEY // SER. Protoype  #0047-Complex: HERO"
+horizontal_alignment = 2
+
+[node name="MainPanelHBox" type="HBoxContainer" parent="InnerChassisPlate/Margin/RootVBox" unique_id=198256182]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+
+[node name="LeftUtilityColumn" type="VBoxContainer" parent="InnerChassisPlate/Margin/RootVBox/MainPanelHBox" unique_id=1842905409]
+custom_minimum_size = Vector2(520, 0)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StatsPanel" parent="InnerChassisPlate/Margin/RootVBox/MainPanelHBox/LeftUtilityColumn" unique_id=2051235528 instance=ExtResource("2_stats")]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.3
+
+[node name="HardDriveArray" parent="InnerChassisPlate/Margin/RootVBox/MainPanelHBox/LeftUtilityColumn" unique_id=1880881079 instance=ExtResource("3_drives")]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.9
+
+[node name="CrtFace" parent="InnerChassisPlate/Margin/RootVBox/MainPanelHBox" unique_id=734959368 instance=ExtResource("4_face")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="CornerScrewTL" type="ColorRect" parent="." unique_id=1594855258]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 18.0
+offset_bottom = 18.0
+color = Color(0.45, 0.43, 0.4, 1)
+
+[node name="CornerScrewTR" type="ColorRect" parent="." unique_id=960484295]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -18.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = 18.0
+grow_horizontal = 0
+color = Color(0.45, 0.43, 0.4, 1)
+
+[node name="CornerScrewBL" type="ColorRect" parent="." unique_id=899819696]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -18.0
+offset_right = 18.0
+offset_bottom = -8.0
+grow_vertical = 0
+color = Color(0.45, 0.43, 0.4, 1)
+
+[node name="CornerScrewBR" type="ColorRect" parent="." unique_id=2049669214]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -18.0
+offset_top = -18.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 0
+grow_vertical = 0
+color = Color(0.45, 0.43, 0.4, 1)
+
+[node name="MageArmourEffect" type="ColorRect" parent="." unique_id=718625024]
+visible = false
+material = SubResource("ShaderMaterial_jumke")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

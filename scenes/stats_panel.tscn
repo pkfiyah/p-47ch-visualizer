@@ -1,0 +1,1031 @@
+[gd_scene format=3 uid="uid://df7w18knp0q4s"]
+
+[ext_resource type="Script" uid="uid://dov2m83jstle0" path="res://scripts/stats_panel.gd" id="1_stats"]
+[ext_resource type="Theme" uid="uid://b2ctw0h6mv5tt" path="res://themes/LED_Background.tres" id="3_h0ltc"]
+[ext_resource type="Theme" uid="uid://48w0qofuaij3" path="res://themes/default_stat_text.tres" id="3_x23uq"]
+
+[sub_resource type="Theme" id="Theme_x23uq"]
+
+[node name="StatsPanel" type="Control" unique_id=1024593965]
+custom_minimum_size = Vector2(500, 520)
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_stats")
+
+[node name="ChassisPlate" type="ColorRect" parent="." unique_id=1761785278]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.11, 0.12, 0.13, 1)
+
+[node name="BurgundyBorder" type="ReferenceRect" parent="ChassisPlate" unique_id=1829312820]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+border_color = Color(0.42, 0.12, 0.18, 1)
+border_width = 3.0
+editor_only = false
+
+[node name="Margin" type="MarginContainer" parent="." unique_id=711874668]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="Margin" unique_id=1483991724]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeaderBar" type="ColorRect" parent="Margin/VBox" unique_id=1233687492]
+custom_minimum_size = Vector2(0, 30)
+layout_mode = 2
+color = Color(0.38, 0.1, 0.15, 1)
+
+[node name="HBox" type="HBoxContainer" parent="Margin/VBox/HeaderBar" unique_id=728259011]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_right = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PowerLed" type="ColorRect" parent="Margin/VBox/HeaderBar/HBox" unique_id=2093052685]
+custom_minimum_size = Vector2(8, 8)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.1, 0.95, 0.35, 1)
+
+[node name="HeaderTitle" type="Label" parent="Margin/VBox/HeaderBar/HBox" unique_id=432417662]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.92, 0.84, 1)
+theme_override_font_sizes/font_size = 13
+text = "TELEMETRY // CORE STATISTICS"
+
+[node name="ModelCode" type="Label" parent="Margin/VBox/HeaderBar/HBox" unique_id=1269112783]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.75, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+text = "[ABILITIES && PROFICIENCIES]"
+
+[node name="StatsGrid" type="GridContainer" parent="Margin/VBox" unique_id=1875595054]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="StrBox" type="ColorRect" parent="Margin/VBox/StatsGrid" unique_id=2049594232]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0.05, 0.06, 0.08, 1)
+
+[node name="Border" type="ReferenceRect" parent="Margin/VBox/StatsGrid/StrBox" unique_id=1795216079]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+border_color = Color(0.24, 0.28, 0.32, 1)
+editor_only = false
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/StrBox" unique_id=282528407]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 4.0
+offset_right = -6.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 2
+
+[node name="TopStripe" type="ColorRect" parent="Margin/VBox/StatsGrid/StrBox/VBox" unique_id=1008503913]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+color = Color(0.28, 0.08, 0.12, 1)
+
+[node name="StatName" type="Label" parent="Margin/VBox/StatsGrid/StrBox/VBox/TopStripe" unique_id=2017275958]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(0.92, 0.88, 0.78, 1)
+text = "CH-01: STR"
+vertical_alignment = 1
+
+[node name="ContentHBox" type="HBoxContainer" parent="Margin/VBox/StatsGrid/StrBox/VBox" unique_id=776167373]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="NumberVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/StrBox/VBox/ContentHBox" unique_id=1045919438]
+layout_mode = 2
+alignment = 1
+
+[node name="ModVal" type="Label" parent="Margin/VBox/StatsGrid/StrBox/VBox/ContentHBox/NumberVBox" unique_id=1533544023]
+unique_name_in_owner = true
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(1, 0.78, 0.15, 1)
+theme_override_font_sizes/font_size = 16
+text = "+0"
+
+[node name="ScoreVal" type="Label" parent="Margin/VBox/StatsGrid/StrBox/VBox/ContentHBox/NumberVBox" unique_id=730237399]
+unique_name_in_owner = true
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(0.6, 0.7, 0.75, 1)
+text = "BASE: 11"
+
+[node name="SkillsMargin" type="MarginContainer" parent="Margin/VBox/StatsGrid/StrBox/VBox/ContentHBox" unique_id=1145722778]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 0
+
+[node name="SkillsVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/StrBox/VBox/ContentHBox/SkillsMargin" unique_id=333614689]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SkillsHeader" type="Label" parent="Margin/VBox/StatsGrid/StrBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=1247493271]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Relevant Skills:"
+
+[node name="Skill1" type="Label" parent="Margin/VBox/StatsGrid/StrBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=1761629199]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Athletics"
+horizontal_alignment = 2
+
+[node name="Panel" type="Panel" parent="Margin/VBox/StatsGrid/StrBox/VBox/ContentHBox" unique_id=1659751110]
+layout_mode = 2
+size_flags_horizontal = 3
+theme = ExtResource("3_h0ltc")
+
+[node name="PilotVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/StrBox/VBox/ContentHBox/Panel" unique_id=589779718]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+
+[node name="SaveLed" type="ColorRect" parent="Margin/VBox/StatsGrid/StrBox/VBox/ContentHBox/Panel/PilotVBox" unique_id=147185848]
+custom_minimum_size = Vector2(10, 10)
+layout_mode = 2
+size_flags_horizontal = 4
+color = Color(1, 0.42745098, 0.12156863, 1)
+
+[node name="SaveBadge" type="Label" parent="Margin/VBox/StatsGrid/StrBox/VBox/ContentHBox/Panel/PilotVBox" unique_id=1940015709]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+theme_override_font_sizes/font_size = 8
+text = "SAVE"
+horizontal_alignment = 1
+
+[node name="DexBox" type="ColorRect" parent="Margin/VBox/StatsGrid" unique_id=1442485437]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0.05, 0.06, 0.08, 1)
+
+[node name="Border" type="ReferenceRect" parent="Margin/VBox/StatsGrid/DexBox" unique_id=770747997]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+border_color = Color(0.24, 0.28, 0.32, 1)
+editor_only = false
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/DexBox" unique_id=1815476444]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 4.0
+offset_right = -6.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 2
+
+[node name="TopStripe" type="ColorRect" parent="Margin/VBox/StatsGrid/DexBox/VBox" unique_id=1801771271]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+color = Color(0.28, 0.08, 0.12, 1)
+
+[node name="StatName" type="Label" parent="Margin/VBox/StatsGrid/DexBox/VBox/TopStripe" unique_id=2145586438]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(0.92, 0.88, 0.78, 1)
+text = "CH-02: DEX"
+vertical_alignment = 1
+
+[node name="ContentHBox" type="HBoxContainer" parent="Margin/VBox/StatsGrid/DexBox/VBox" unique_id=2070929990]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="NumberVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/DexBox/VBox/ContentHBox" unique_id=958111154]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="ModVal" type="Label" parent="Margin/VBox/StatsGrid/DexBox/VBox/ContentHBox/NumberVBox" unique_id=1908914745]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(1, 0.78, 0.15, 1)
+theme_override_font_sizes/font_size = 16
+text = "+3"
+
+[node name="ScoreVal" type="Label" parent="Margin/VBox/StatsGrid/DexBox/VBox/ContentHBox/NumberVBox" unique_id=2024901497]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(0.6, 0.7, 0.75, 1)
+text = "BASE: 16"
+
+[node name="SkillsMargin" type="MarginContainer" parent="Margin/VBox/StatsGrid/DexBox/VBox/ContentHBox" unique_id=197454134]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 0
+
+[node name="SkillsVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/DexBox/VBox/ContentHBox/SkillsMargin" unique_id=490463007]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SkillsHeader" type="Label" parent="Margin/VBox/StatsGrid/DexBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=1330898693]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Relevant Skills:"
+
+[node name="Skill1" type="Label" parent="Margin/VBox/StatsGrid/DexBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=588647518]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Acrobatics"
+horizontal_alignment = 2
+
+[node name="Skill2" type="Label" parent="Margin/VBox/StatsGrid/DexBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=1884961088]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Sleight of Hand"
+horizontal_alignment = 2
+
+[node name="Skill3" type="Label" parent="Margin/VBox/StatsGrid/DexBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=747225696]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Stealth"
+horizontal_alignment = 2
+
+[node name="Panel" type="Panel" parent="Margin/VBox/StatsGrid/DexBox/VBox/ContentHBox" unique_id=809140654]
+layout_mode = 2
+size_flags_horizontal = 3
+theme = ExtResource("3_h0ltc")
+
+[node name="PilotVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/DexBox/VBox/ContentHBox/Panel" unique_id=1343346612]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+
+[node name="SaveLed" type="ColorRect" parent="Margin/VBox/StatsGrid/DexBox/VBox/ContentHBox/Panel/PilotVBox" unique_id=573749039]
+custom_minimum_size = Vector2(10, 10)
+layout_mode = 2
+size_flags_horizontal = 4
+color = Color(1, 0.42745098, 0.12156863, 1)
+
+[node name="SaveBadge" type="Label" parent="Margin/VBox/StatsGrid/DexBox/VBox/ContentHBox/Panel/PilotVBox" unique_id=1417559570]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+theme_override_font_sizes/font_size = 8
+text = "SAVE"
+horizontal_alignment = 1
+
+[node name="ConBox" type="ColorRect" parent="Margin/VBox/StatsGrid" unique_id=1000045393]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0.05, 0.06, 0.08, 1)
+
+[node name="Border" type="ReferenceRect" parent="Margin/VBox/StatsGrid/ConBox" unique_id=833995039]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+border_color = Color(0.24, 0.28, 0.32, 1)
+editor_only = false
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/ConBox" unique_id=1602146523]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 4.0
+offset_right = -6.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 2
+
+[node name="TopStripe" type="ColorRect" parent="Margin/VBox/StatsGrid/ConBox/VBox" unique_id=1479422707]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+color = Color(0.28, 0.08, 0.12, 1)
+
+[node name="StatName" type="Label" parent="Margin/VBox/StatsGrid/ConBox/VBox/TopStripe" unique_id=2085826172]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(0.92, 0.88, 0.78, 1)
+text = "CH-03: CON"
+vertical_alignment = 1
+
+[node name="ContentHBox" type="HBoxContainer" parent="Margin/VBox/StatsGrid/ConBox/VBox" unique_id=240375246]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="NumberVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/ConBox/VBox/ContentHBox" unique_id=1652123876]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="ModVal" type="Label" parent="Margin/VBox/StatsGrid/ConBox/VBox/ContentHBox/NumberVBox" unique_id=1052678491]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+theme_override_font_sizes/font_size = 16
+text = "+1"
+
+[node name="ScoreVal" type="Label" parent="Margin/VBox/StatsGrid/ConBox/VBox/ContentHBox/NumberVBox" unique_id=181029775]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(0.6, 0.7, 0.75, 1)
+text = "BASE: 13"
+
+[node name="SkillsMargin" type="MarginContainer" parent="Margin/VBox/StatsGrid/ConBox/VBox/ContentHBox" unique_id=110557060]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 0
+
+[node name="SkillsVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/ConBox/VBox/ContentHBox/SkillsMargin" unique_id=1411987095]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SkillsHeader" type="Label" parent="Margin/VBox/StatsGrid/ConBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=2074454791]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Relevant Skills:"
+
+[node name="Skill1" type="Label" parent="Margin/VBox/StatsGrid/ConBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=1722306346]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "N/A"
+horizontal_alignment = 2
+
+[node name="Panel" type="Panel" parent="Margin/VBox/StatsGrid/ConBox/VBox/ContentHBox" unique_id=1470187162]
+layout_mode = 2
+size_flags_horizontal = 3
+theme = ExtResource("3_h0ltc")
+
+[node name="PilotVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/ConBox/VBox/ContentHBox/Panel" unique_id=260967847]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 0
+offset_right = 43.0
+offset_bottom = 61.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_x23uq")
+alignment = 1
+
+[node name="SaveLed" type="ColorRect" parent="Margin/VBox/StatsGrid/ConBox/VBox/ContentHBox/Panel/PilotVBox" unique_id=1952790254]
+custom_minimum_size = Vector2(10, 10)
+layout_mode = 2
+size_flags_horizontal = 4
+color = Color(1, 0.42745098, 0.12156863, 1)
+
+[node name="SaveBadge" type="Label" parent="Margin/VBox/StatsGrid/ConBox/VBox/ContentHBox/Panel/PilotVBox" unique_id=1388897897]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+theme_override_font_sizes/font_size = 8
+text = "SAVE"
+horizontal_alignment = 1
+
+[node name="IntBox" type="ColorRect" parent="Margin/VBox/StatsGrid" unique_id=583617731]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0.05, 0.06, 0.08, 1)
+
+[node name="Border" type="ReferenceRect" parent="Margin/VBox/StatsGrid/IntBox" unique_id=649844578]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+border_color = Color(0.85882354, 0.36862746, 0.101960786, 1)
+border_width = 1.5
+editor_only = false
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/IntBox" unique_id=1988482140]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 4.0
+offset_right = -6.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 2
+
+[node name="TopStripe" type="ColorRect" parent="Margin/VBox/StatsGrid/IntBox/VBox" unique_id=1672531217]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+color = Color(0.6313726, 0.27058825, 0.07450981, 1)
+
+[node name="StatName" type="Label" parent="Margin/VBox/StatsGrid/IntBox/VBox/TopStripe" unique_id=1559896211]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(0.85, 0.98, 1, 1)
+text = "CH-04: INT [PRIMARY CORE]"
+vertical_alignment = 1
+
+[node name="ContentHBox" type="HBoxContainer" parent="Margin/VBox/StatsGrid/IntBox/VBox" unique_id=311466466]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="NumberVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox" unique_id=1241937725]
+layout_mode = 2
+alignment = 1
+
+[node name="ModVal" type="Label" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/NumberVBox" unique_id=1053470685]
+unique_name_in_owner = true
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+theme_override_font_sizes/font_size = 16
+text = "+5"
+
+[node name="ScoreVal" type="Label" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/NumberVBox" unique_id=210810155]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(0.6, 0.85, 0.9, 1)
+text = "BASE: 20"
+
+[node name="VScrollContainer" type="ScrollContainer" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox" unique_id=421966439]
+custom_minimum_size = Vector2(170, 110)
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 3
+
+[node name="SkillsVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/VScrollContainer" unique_id=920911485]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SkillsHeader" type="Label" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/VScrollContainer/SkillsVBox" unique_id=1400772179]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(1, 0.78039217, 0.14901961, 1)
+text = "Relevant Skills:"
+
+[node name="Skill6" type="Label" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/VScrollContainer/SkillsVBox" unique_id=659747364]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(0.5325, 1, 0.14999998, 1)
+text = "Computers [EXPERT]"
+horizontal_alignment = 2
+
+[node name="Skill7" type="Label" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/VScrollContainer/SkillsVBox" unique_id=1541097836]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+text = "Technology [PROF]"
+horizontal_alignment = 2
+
+[node name="Skill1" type="Label" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/VScrollContainer/SkillsVBox" unique_id=1255057288]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Arcana"
+horizontal_alignment = 2
+
+[node name="Skill2" type="Label" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/VScrollContainer/SkillsVBox" unique_id=1620908108]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+text = "History [PROF]"
+horizontal_alignment = 2
+
+[node name="Skill3" type="Label" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/VScrollContainer/SkillsVBox" unique_id=1822934543]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+text = "Investigation [PROF]"
+horizontal_alignment = 2
+
+[node name="Skill4" type="Label" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/VScrollContainer/SkillsVBox" unique_id=1273024951]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Nature"
+horizontal_alignment = 2
+
+[node name="Skill5" type="Label" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/VScrollContainer/SkillsVBox" unique_id=1455140543]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Religion"
+horizontal_alignment = 2
+
+[node name="Panel" type="Panel" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox" unique_id=96124345]
+layout_mode = 2
+size_flags_horizontal = 3
+theme = ExtResource("3_h0ltc")
+
+[node name="PilotVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/Panel" unique_id=316170319]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+
+[node name="SaveLed" type="ColorRect" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/Panel/PilotVBox" unique_id=612809245]
+custom_minimum_size = Vector2(10, 10)
+layout_mode = 2
+size_flags_horizontal = 4
+color = Color(1, 0.42745098, 0.12156863, 1)
+
+[node name="SaveBadge" type="Label" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/Panel/PilotVBox" unique_id=797972118]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+theme_override_font_sizes/font_size = 8
+text = "SAVE"
+horizontal_alignment = 1
+
+[node name="WisBox" type="ColorRect" parent="Margin/VBox/StatsGrid" unique_id=1359608069]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0.05, 0.06, 0.08, 1)
+
+[node name="Border" type="ReferenceRect" parent="Margin/VBox/StatsGrid/WisBox" unique_id=775774661]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+border_color = Color(0.24, 0.28, 0.32, 1)
+editor_only = false
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/WisBox" unique_id=854432029]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 4.0
+offset_right = -6.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 2
+
+[node name="TopStripe" type="ColorRect" parent="Margin/VBox/StatsGrid/WisBox/VBox" unique_id=643830610]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+color = Color(0.28, 0.08, 0.12, 1)
+
+[node name="StatName" type="Label" parent="Margin/VBox/StatsGrid/WisBox/VBox/TopStripe" unique_id=1883062371]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(0.92, 0.88, 0.78, 1)
+text = "CH-05: WIS"
+vertical_alignment = 1
+
+[node name="ContentHBox" type="HBoxContainer" parent="Margin/VBox/StatsGrid/WisBox/VBox" unique_id=345939330]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="NumberVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox" unique_id=208122381]
+layout_mode = 2
+alignment = 1
+
+[node name="ModVal" type="Label" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox/NumberVBox" unique_id=642416050]
+unique_name_in_owner = true
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+theme_override_font_sizes/font_size = 16
+text = "+4"
+
+[node name="ScoreVal" type="Label" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox/NumberVBox" unique_id=1436979747]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(0.6, 0.7, 0.75, 1)
+text = "BASE: 18"
+
+[node name="SkillsMargin" type="ScrollContainer" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox" unique_id=449511328]
+custom_minimum_size = Vector2(170, 110)
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_scroll_mode = 3
+vertical_scroll_mode = 3
+
+[node name="SkillsVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox/SkillsMargin" unique_id=1925660093]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SkillsHeader" type="Label" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=1205389271]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Relevant Skills:"
+
+[node name="Skill1" type="Label" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=106791519]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Animal Handling"
+horizontal_alignment = 2
+
+[node name="Skill2" type="Label" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=2064526070]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Insight"
+horizontal_alignment = 2
+
+[node name="Skill3" type="Label" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=996398898]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Medicine"
+horizontal_alignment = 2
+
+[node name="Skill4" type="Label" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=1208317946]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+text = "Perception [PROF]"
+horizontal_alignment = 2
+
+[node name="Skill5" type="Label" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=315131279]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Survival"
+horizontal_alignment = 2
+
+[node name="Panel" type="Panel" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox" unique_id=481141338]
+layout_mode = 2
+size_flags_horizontal = 3
+theme = ExtResource("3_h0ltc")
+
+[node name="PilotVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox/Panel" unique_id=952911817]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+
+[node name="SaveLed" type="ColorRect" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox/Panel/PilotVBox" unique_id=1703335125]
+custom_minimum_size = Vector2(10, 10)
+layout_mode = 2
+size_flags_horizontal = 4
+color = Color(1, 0.42745098, 0.12156863, 1)
+
+[node name="SaveBadge" type="Label" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox/Panel/PilotVBox" unique_id=2056892766]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+theme_override_font_sizes/font_size = 8
+text = "SAVE"
+horizontal_alignment = 1
+
+[node name="ChaBox" type="ColorRect" parent="Margin/VBox/StatsGrid" unique_id=927715595]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0.05, 0.06, 0.08, 1)
+
+[node name="Border" type="ReferenceRect" parent="Margin/VBox/StatsGrid/ChaBox" unique_id=1367447749]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+border_color = Color(0.24, 0.28, 0.32, 1)
+editor_only = false
+
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/ChaBox" unique_id=760366606]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 4.0
+offset_right = -6.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 2
+
+[node name="TopStripe" type="ColorRect" parent="Margin/VBox/StatsGrid/ChaBox/VBox" unique_id=1865201485]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+color = Color(0.28, 0.08, 0.12, 1)
+
+[node name="StatName" type="Label" parent="Margin/VBox/StatsGrid/ChaBox/VBox/TopStripe" unique_id=1317455677]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(0.92, 0.88, 0.78, 1)
+text = "CH-06: CHA"
+vertical_alignment = 1
+
+[node name="ContentHBox" type="HBoxContainer" parent="Margin/VBox/StatsGrid/ChaBox/VBox" unique_id=2114295377]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="NumberVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox" unique_id=2114391392]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="ModVal" type="Label" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox/NumberVBox" unique_id=1743330475]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(1, 0.78, 0.15, 1)
+theme_override_font_sizes/font_size = 16
+text = "+0"
+
+[node name="ScoreVal" type="Label" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox/NumberVBox" unique_id=2055204441]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+theme_override_colors/font_color = Color(0.6, 0.7, 0.75, 1)
+text = "BASE: 11"
+
+[node name="SkillsMargin" type="MarginContainer" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox" unique_id=650613554]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 0
+
+[node name="SkillsVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox/SkillsMargin" unique_id=1373203274]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="SkillsHeader" type="Label" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=553670005]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Relevant Skills:"
+
+[node name="Skill1" type="Label" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=619224990]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Deception"
+horizontal_alignment = 2
+
+[node name="Skill2" type="Label" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=2094095578]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Intimidation"
+horizontal_alignment = 2
+
+[node name="Skill3" type="Label" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=10111605]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Performance"
+horizontal_alignment = 2
+
+[node name="Skill4" type="Label" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox/SkillsMargin/SkillsVBox" unique_id=1562102438]
+layout_mode = 2
+theme = ExtResource("3_x23uq")
+text = "Persuasion"
+horizontal_alignment = 2
+
+[node name="Panel" type="Panel" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox" unique_id=1640004212]
+layout_mode = 2
+size_flags_horizontal = 3
+theme = ExtResource("3_h0ltc")
+
+[node name="PilotVBox" type="VBoxContainer" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox/Panel" unique_id=348759458]
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+
+[node name="SaveLed" type="ColorRect" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox/Panel/PilotVBox" unique_id=11031179]
+custom_minimum_size = Vector2(10, 10)
+layout_mode = 2
+size_flags_horizontal = 4
+color = Color(1, 0.42745098, 0.12156863, 1)
+
+[node name="SaveBadge" type="Label" parent="Margin/VBox/StatsGrid/ChaBox/VBox/ContentHBox/Panel/PilotVBox" unique_id=18752807]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+theme_override_font_sizes/font_size = 8
+text = "SAVE"
+horizontal_alignment = 1
+
+[node name="TelemetryFooter" type="ColorRect" parent="Margin/VBox" unique_id=285744833]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+color = Color(0.22, 0.06, 0.09, 1)
+
+[node name="Border" type="ReferenceRect" parent="Margin/VBox/TelemetryFooter" unique_id=839223486]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+border_color = Color(0.42, 0.14, 0.2, 1)
+editor_only = false
+
+[node name="Margin" type="MarginContainer" parent="Margin/VBox/TelemetryFooter" unique_id=1764449228]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_right = 6
+
+[node name="HBox" type="HBoxContainer" parent="Margin/VBox/TelemetryFooter/Margin" unique_id=1790596876]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="AcVBox" type="VBoxContainer" parent="Margin/VBox/TelemetryFooter/Margin/HBox" unique_id=1056123153]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="AcTitle" type="Label" parent="Margin/VBox/TelemetryFooter/Margin/HBox/AcVBox" unique_id=659614134]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.75, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+text = "AC"
+horizontal_alignment = 1
+
+[node name="AcValLabel" type="Label" parent="Margin/VBox/TelemetryFooter/Margin/HBox/AcVBox" unique_id=343707711]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.2, 1)
+theme_override_font_sizes/font_size = 15
+text = "13"
+horizontal_alignment = 1
+
+[node name="ProfVBox" type="VBoxContainer" parent="Margin/VBox/TelemetryFooter/Margin/HBox" unique_id=339586581]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="ProfTitle" type="Label" parent="Margin/VBox/TelemetryFooter/Margin/HBox/ProfVBox" unique_id=2078884250]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.75, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+text = "PROF"
+horizontal_alignment = 1
+
+[node name="ProfValLabel" type="Label" parent="Margin/VBox/TelemetryFooter/Margin/HBox/ProfVBox" unique_id=69213972]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
+theme_override_font_sizes/font_size = 15
+text = "+3"
+horizontal_alignment = 1
+
+[node name="PassVBox" type="VBoxContainer" parent="Margin/VBox/TelemetryFooter/Margin/HBox" unique_id=296196687]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="PassTitle" type="Label" parent="Margin/VBox/TelemetryFooter/Margin/HBox/PassVBox" unique_id=162921282]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.75, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+text = "PERC"
+horizontal_alignment = 1
+
+[node name="PassValLabel" type="Label" parent="Margin/VBox/TelemetryFooter/Margin/HBox/PassVBox" unique_id=388503590]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.2, 1)
+theme_override_font_sizes/font_size = 15
+text = "17"
+horizontal_alignment = 1
+
+[node name="HdVBox" type="VBoxContainer" parent="Margin/VBox/TelemetryFooter/Margin/HBox" unique_id=826978926]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="HdTitle" type="Label" parent="Margin/VBox/TelemetryFooter/Margin/HBox/HdVBox" unique_id=1427529906]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.75, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+text = "HD"
+horizontal_alignment = 1
+
+[node name="HdValLabel" type="Label" parent="Margin/VBox/TelemetryFooter/Margin/HBox/HdVBox" unique_id=1000511606]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.78, 0.2, 1)
+theme_override_font_sizes/font_size = 14
+text = "6/6d6"
+horizontal_alignment = 1

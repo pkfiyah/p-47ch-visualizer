@@ -1,0 +1,122 @@
+{
+  "character": {
+    "name": "P-47CH",
+    "callsign": "Patch",
+    "race": "Anitron",
+    "origin": "Technologic Origin",
+    "class": "Gridrunner",
+    "subclass": "Hypercoder",
+    "level": 6,
+    "background": "Legacy Hobby Project",
+    "hit_die": "d6"
+  },
+  "vitals": {
+    "max_hp": 32,
+    "current_hp": 32,
+    "temp_hp": 0,
+    "armor_class": 13,
+    "speed": 30,
+    "proficiency_bonus": 3,
+    "passive_perception": 17,
+    "hit_dice_current": 6,
+    "hit_dice_total": 6
+  },
+  "abilities": {
+    "STR": {
+      "base": 11,
+      "bonus": 0,
+      "bonus_source": "",
+      "score": 11,
+      "modifier": 0,
+      "save_proficient": false
+    },
+    "DEX": {
+      "base": 16,
+      "bonus": 0,
+      "bonus_source": "",
+      "score": 16,
+      "modifier": 3,
+      "save_proficient": false
+    },
+    "CON": {
+      "base": 12,
+      "bonus": 1,
+      "bonus_source": "Resilience Feat",
+      "score": 13,
+      "modifier": 1,
+      "save_proficient": true
+    },
+    "INT": {
+      "base": 18,
+      "bonus": 2,
+      "bonus_source": "Background",
+      "score": 20,
+      "modifier": 5,
+      "save_proficient": true
+    },
+    "WIS": {
+      "base": 17,
+      "bonus": 1,
+      "bonus_source": "Background",
+      "score": 18,
+      "modifier": 4,
+      "save_proficient": true
+    },
+    "CHA": {
+      "base": 11,
+      "bonus": 0,
+      "bonus_source": "",
+      "score": 11,
+      "modifier": 0,
+      "save_proficient": false
+    }
+  },
+  "spell_slots": {
+    "1": {
+      "level": 1,
+      "max": 4,
+      "current": 4,
+      "color_hex": "#00f0ff"
+    },
+    "2": {
+      "level": 2,
+      "max": 3,
+      "current": 3,
+      "color_hex": "#ffb700"
+    },
+    "3": {
+      "level": 3,
+      "max": 3,
+      "current": 3,
+      "color_hex": "#ff007f"
+    }
+  },
+  "resources": {
+    "hotfix": {
+      "name": "Hotfix",
+      "current": 5,
+      "max": 5
+    },
+    "cache_refresh": {
+      "name": "Cache Refresh",
+      "available": true
+    }
+  },
+  "conditions": {
+    "mage_armor": false,
+    "concentrating": false,
+    "overclocked": false,
+    "glitched": false,
+    "stunned": false
+  },
+  "display": {
+    "expression": "neutral",
+    "terminal_mode": false,
+    "terminal_history": [
+      "P-47CH CORE OS v4.7-CYBER",
+      "INITIALIZING NEURAL LINK...",
+      "STATUS: NOMINAL",
+      "HYPERPAD DATALINK ESTABLISHED"
+    ]
+  }
+}

@@ -1,0 +1,254 @@
+[gd_scene load_steps=2 format=3 uid="uid://c3m7q52vdvx5h"]
+
+[ext_resource type="Script" path="res://scripts/hard_drive_array.gd" id="1_drives"]
+
+[node name="HardDriveArray" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_drives")
+
+[node name="RecessBg" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.05, 0.07, 1)
+
+[node name="Border" type="ReferenceRect" parent="RecessBg"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+border_color = Color(0.18, 0.28, 0.32, 1)
+border_width = 2.0
+editor_only = false
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 10
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderLabel" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "// SPELL STORAGE RACK //"
+horizontal_alignment = 1
+
+[node name="HSeparator1" type="HSeparator" parent="Margin/VBox"]
+layout_mode = 2
+
+[node name="CaddiesVBox" type="VBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Caddy1" type="ColorRect" parent="Margin/VBox/CaddiesVBox"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+color = Color(0.08, 0.1, 0.12, 1)
+
+[node name="CaddyMargin" type="MarginContainer" parent="Margin/VBox/CaddiesVBox/Caddy1"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="HBox" type="HBoxContainer" parent="Margin/VBox/CaddiesVBox/Caddy1/CaddyMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LabelVBox" type="VBoxContainer" parent="Margin/VBox/CaddiesVBox/Caddy1/CaddyMargin/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="DriveLabel" type="Label" parent="Margin/VBox/CaddiesVBox/Caddy1/CaddyMargin/HBox/LabelVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "BAY-01 // LVL 1"
+
+[node name="SubLabel" type="Label" parent="Margin/VBox/CaddiesVBox/Caddy1/CaddyMargin/HBox/LabelVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.6, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+text = "CYAN MATRIX"
+
+[node name="Bay1RwLed" type="ColorRect" parent="Margin/VBox/CaddiesVBox/Caddy1/CaddyMargin/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.1, 0.15, 0.15, 0.5)
+
+[node name="Bay1Leds" type="HBoxContainer" parent="Margin/VBox/CaddiesVBox/Caddy1/CaddyMargin/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Bay1CountLabel" type="Label" parent="Margin/VBox/CaddiesVBox/Caddy1/CaddyMargin/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 16
+text = "4 / 4"
+horizontal_alignment = 2
+
+[node name="Caddy2" type="ColorRect" parent="Margin/VBox/CaddiesVBox"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+color = Color(0.08, 0.1, 0.12, 1)
+
+[node name="CaddyMargin" type="MarginContainer" parent="Margin/VBox/CaddiesVBox/Caddy2"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="HBox" type="HBoxContainer" parent="Margin/VBox/CaddiesVBox/Caddy2/CaddyMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LabelVBox" type="VBoxContainer" parent="Margin/VBox/CaddiesVBox/Caddy2/CaddyMargin/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="DriveLabel" type="Label" parent="Margin/VBox/CaddiesVBox/Caddy2/CaddyMargin/HBox/LabelVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.75, 0.1, 1)
+theme_override_font_sizes/font_size = 14
+text = "BAY-02 // LVL 2"
+
+[node name="SubLabel" type="Label" parent="Margin/VBox/CaddiesVBox/Caddy2/CaddyMargin/HBox/LabelVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.6, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+text = "AMBER MATRIX"
+
+[node name="Bay2RwLed" type="ColorRect" parent="Margin/VBox/CaddiesVBox/Caddy2/CaddyMargin/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.1, 0.15, 0.15, 0.5)
+
+[node name="Bay2Leds" type="HBoxContainer" parent="Margin/VBox/CaddiesVBox/Caddy2/CaddyMargin/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Bay2CountLabel" type="Label" parent="Margin/VBox/CaddiesVBox/Caddy2/CaddyMargin/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 16
+text = "3 / 3"
+horizontal_alignment = 2
+
+[node name="Caddy3" type="ColorRect" parent="Margin/VBox/CaddiesVBox"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+color = Color(0.08, 0.1, 0.12, 1)
+
+[node name="CaddyMargin" type="MarginContainer" parent="Margin/VBox/CaddiesVBox/Caddy3"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="HBox" type="HBoxContainer" parent="Margin/VBox/CaddiesVBox/Caddy3/CaddyMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LabelVBox" type="VBoxContainer" parent="Margin/VBox/CaddiesVBox/Caddy3/CaddyMargin/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="DriveLabel" type="Label" parent="Margin/VBox/CaddiesVBox/Caddy3/CaddyMargin/HBox/LabelVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.05, 0.55, 1)
+theme_override_font_sizes/font_size = 14
+text = "BAY-03 // LVL 3"
+
+[node name="SubLabel" type="Label" parent="Margin/VBox/CaddiesVBox/Caddy3/CaddyMargin/HBox/LabelVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.6, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+text = "MAGENTA MATRIX"
+
+[node name="Bay3RwLed" type="ColorRect" parent="Margin/VBox/CaddiesVBox/Caddy3/CaddyMargin/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.1, 0.15, 0.15, 0.5)
+
+[node name="Bay3Leds" type="HBoxContainer" parent="Margin/VBox/CaddiesVBox/Caddy3/CaddyMargin/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Bay3CountLabel" type="Label" parent="Margin/VBox/CaddiesVBox/Caddy3/CaddyMargin/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 16
+text = "3 / 3"
+horizontal_alignment = 2
+
+[node name="HSeparator2" type="HSeparator" parent="Margin/VBox"]
+layout_mode = 2
+
+[node name="FooterLabel" type="Label" parent="Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.5, 0.55, 1)
+theme_override_font_sizes/font_size = 12
+text = "CACHE REFRESH: AVAILABLE (1/DAY)"
+horizontal_alignment = 1
