@@ -50,7 +50,7 @@ void fragment() {
 		color *= 1.0 - (scanline * scanline_intensity);
 		
 		// Subtle CRT refresh flicker
-		float flicker = sin(TIME * flicker_speed) * 0.015;
+		float flicker = sin(TIME * flicker_speed) * 0.0025;
 		color += flicker;
 		
 		// Vignette / tube falloff

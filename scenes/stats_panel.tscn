@@ -12,6 +12,8 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_right = -1420.0
+offset_bottom = -560.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_stats")
@@ -528,7 +530,6 @@ layout_mode = 2
 alignment = 1
 
 [node name="ModVal" type="Label" parent="Margin/VBox/StatsGrid/IntBox/VBox/ContentHBox/NumberVBox" unique_id=1053470685]
-unique_name_in_owner = true
 layout_mode = 2
 theme = ExtResource("3_x23uq")
 theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
@@ -689,7 +690,6 @@ layout_mode = 2
 alignment = 1
 
 [node name="ModVal" type="Label" parent="Margin/VBox/StatsGrid/WisBox/VBox/ContentHBox/NumberVBox" unique_id=642416050]
-unique_name_in_owner = true
 layout_mode = 2
 theme = ExtResource("3_x23uq")
 theme_override_colors/font_color = Color(1, 0.42745098, 0.12156863, 1)
