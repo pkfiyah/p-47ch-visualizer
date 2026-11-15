@@ -1,0 +1,114 @@
+[gd_scene format=3 uid="uid://c7na8xq1k2va5"]
+
+[ext_resource type="Script" uid="uid://cqir7ue4x5hqa" path="res://scripts/wireframe_area_display.gd" id="1_script"]
+[ext_resource type="FontFile" uid="uid://d282wcirv44cm" path="res://fonts/Ac437_IBM_Conv.ttf" id="2_font"]
+
+[node name="WireframeAreaDisplay" type="Control" unique_id=1492048591]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BackgroundPlate" type="ColorRect" parent="." unique_id=987213456]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.015, 0.035, 0.05, 0.92)
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="." unique_id=1029384756]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="SubViewportContainer" unique_id=1122334455]
+own_world_3d = true
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(1920, 1080)
+render_target_update_mode = 4
+
+[node name="Camera3D" type="Camera3D" parent="SubViewportContainer/SubViewport" unique_id=1234567890]
+transform = Transform3D(1, 0, 0, 0, 0.906308, 0.422618, 0, -0.422618, 0.906308, 0, 2.2, 4)
+fov = 42.0
+
+[node name="Pivot3D" type="Node3D" parent="SubViewportContainer/SubViewport" unique_id=-1949288395]
+
+[node name="ShapeMeshInstance" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/Pivot3D" unique_id=-838178284]
+
+[node name="GridMeshInstance" type="MeshInstance3D" parent="SubViewportContainer/SubViewport" unique_id=272922827]
+
+[node name="HudOverlay" type="MarginContainer" parent="." unique_id=1383933938]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="HudVBox" type="VBoxContainer" parent="HudOverlay" unique_id=-1800922247]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TopBar" type="HBoxContainer" parent="HudOverlay/HudVBox" unique_id=-699811136]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="LabelTitle" type="Label" parent="HudOverlay/HudVBox/TopBar" unique_id=311299975]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 14
+text = "[ SPATIAL GEOMETRY ENGINE // TACTICAL RADAR ]"
+
+[node name="LabelShape" type="Label" parent="HudOverlay/HudVBox/TopBar" unique_id=422411086]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.8, 0.2, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 14
+text = "SHAPE: CUBE"
+horizontal_alignment = 2
+
+[node name="Spacer" type="Control" parent="HudOverlay/HudVBox" unique_id=123987456]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="BottomBar" type="HBoxContainer" parent="HudOverlay/HudVBox" unique_id=234876543]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="LabelDimensions" type="Label" parent="HudOverlay/HudVBox/BottomBar" unique_id=345765432]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.2, 1, 0.5, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 13
+text = "DIM: 20-FT // ORIGIN: POINT"
+
+[node name="LabelTelemetry" type="Label" parent="HudOverlay/HudVBox/BottomBar" unique_id=456654321]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.8, 0.9, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 13
+text = "AZIMUTH: 000° // ELEV: +25° // GRID: 5-FT"
+horizontal_alignment = 2

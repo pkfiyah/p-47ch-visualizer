@@ -5,4 +5,4 @@
 [resource]
 default_font = ExtResource("1_biwlj")
 Label/colors/font_color = Color(1, 0.78039217, 0.14901961, 1)
-Label/font_sizes/font_size = 11
+Label/font_sizes/font_size = 8

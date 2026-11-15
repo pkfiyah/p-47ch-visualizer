@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://c40mv4oxyvjc4" path="res://scripts/crt_face.gd" id="1_cface"]
 [ext_resource type="Shader" uid="uid://di8do3xjok6vb" path="res://shaders/crt_screen.gdshader" id="2_shader"]
 [ext_resource type="PackedScene" uid="uid://bvx40a1km3e1q" path="res://scenes/spell_datastore.tscn" id="3_spells"]
+[ext_resource type="PackedScene" uid="uid://b5r3w8xq1k2va" path="res://scenes/retro_window_frame.tscn" id="4_retro_window"]
+[ext_resource type="FontFile" uid="uid://b00g10h3r0v8" path="res://fonts/Ac437_IBM_Conv.ttf" id="5_font"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
 shader = ExtResource("2_shader")
@@ -209,6 +211,35 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
 theme_override_font_sizes/font_size = 13
 text = "[STUNNED]"
+
+[node name="RetroRadarWindow" parent="." unique_id=1492048592 instance=ExtResource("4_retro_window")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 130.0
+offset_top = 80.0
+offset_right = 510.0
+offset_bottom = 370.0
+
+[node name="RadarDockButton" type="Button" parent="." unique_id=1582930491]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -230.0
+offset_top = -34.0
+offset_right = -20.0
+offset_bottom = -8.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.1, 0.1, 0.1, 1)
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 12
+text = "[#] RADAR.EXE [MIN]"
 
 [node name="CrtShaderOverlay" type="ColorRect" parent="." unique_id=1089669594]
 material = SubResource("ShaderMaterial_crt")

@@ -23,21 +23,69 @@ extends Control
 @onready var spell_option_btn: OptionButton = %SpellOptionBtn
 @onready var active_conc_label: Label = %ActiveConcLabel
 
+# Advanced Casting & Hotfix Sub-deck Controls
+@onready var cast_level_option_btn: OptionButton = %CastLevelOptionBtn
+@onready var hotfix_panel: PanelContainer = %HotfixPanel
+@onready var hotfix_uses_label: Label = %HotfixUsesLabel
+@onready var hotfix_toggle_check: CheckBox = %HotfixToggleCheck
+@onready var hotfix_controls_vbox: VBoxContainer = %HotfixControlsVBox
+@onready var decrypt_check: CheckBox = %DecryptCheck
+@onready var decrypt_type_option: OptionButton = %DecryptTypeOption
+@onready var refactor_check: CheckBox = %RefactorCheck
+@onready var refactor_shape_option: OptionButton = %RefactorShapeOption
+@onready var refactor_range_option: OptionButton = %RefactorRangeOption
+@onready var cast_spell_btn: Button = %CastSpellBtn
+@onready var dismiss_buff_btn: Button = %DismissBuffBtn
+
+const DAMAGE_TYPES: Array[String] = [
+	"Force", "Lightning", "Thunder", "Cold", "Fire", "Acid", "Poison", "Psychic", "Necrotic", "Radiant"
+]
+const SHAPE_TYPES: Array[String] = [
+	"Cube", "Sphere", "Cone", "Cylinder", "Line"
+]
+const RANGE_TYPES: Array[String] = [
+	"Default Range", "30-ft Range", "60-ft Range", "90-ft Range"
+]
+
 var _spell_ids_in_dropdown: Array[String] = []
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
 		_connect_state_signals()
+		_init_hotfix_options()
 		_populate_spell_dropdown()
 		_refresh_ui_from_state()
 		if log_input:
 			log_input.text_submitted.connect(func(_txt: String) -> void: _on_send_log_pressed())
+
+func _init_hotfix_options() -> void:
+	if decrypt_type_option:
+		decrypt_type_option.clear()
+		for dt in DAMAGE_TYPES:
+			decrypt_type_option.add_item(dt)
+		decrypt_type_option.disabled = true
+			
+	if refactor_shape_option:
+		refactor_shape_option.clear()
+		for sh in SHAPE_TYPES:
+			refactor_shape_option.add_item(sh)
+		refactor_shape_option.disabled = true
+			
+	if refactor_range_option:
+		refactor_range_option.clear()
+		for rg in RANGE_TYPES:
+			refactor_range_option.add_item(rg)
+		refactor_range_option.disabled = true
+			
+	if hotfix_controls_vbox:
+		hotfix_controls_vbox.visible = false
 
 func _connect_state_signals() -> void:
 	StateManager.hp_changed.connect(_on_hp_changed)
 	StateManager.spell_slot_changed.connect(_on_spell_slot_changed)
 	StateManager.condition_toggled.connect(_on_condition_toggled)
 	StateManager.concentration_changed.connect(_on_concentration_changed)
+	StateManager.resources_changed.connect(_on_resources_changed)
 	StateManager.state_reloaded.connect(func() -> void:
 		_populate_spell_dropdown()
 		_refresh_ui_from_state()
@@ -64,8 +112,23 @@ func _refresh_ui_from_state() -> void:
 	if cond_stunned: cond_stunned.set_pressed_no_signal(bool(conditions.get("stunned", false)))
 	
 	var resources: Dictionary = StateManager.state.get("resources", {})
-	if hotfix_label and resources.has("hotfix"):
-		hotfix_label.text = "Hotfix: %d/%d" % [int(resources["hotfix"].get("current", 5)), int(resources["hotfix"].get("max", 5))]
+	if resources.has("hotfix"):
+		var cur: int = int(resources["hotfix"].get("current", 5))
+		var max_s: int = int(resources["hotfix"].get("max", 5))
+		_on_resources_changed(&"hotfix", cur, max_s)
+		
+	var idx := spell_option_btn.selected if spell_option_btn else 0
+	if idx >= 0 and idx < _spell_ids_in_dropdown.size():
+		_update_casting_ui_for_spell(_spell_ids_in_dropdown[idx])
+
+func _on_resources_changed(resource_name: StringName, current: Variant, max_val: Variant) -> void:
+	if resource_name == &"hotfix":
+		if hotfix_label:
+			hotfix_label.text = "Hotfix: %d/%d" % [int(current), int(max_val)]
+		if hotfix_uses_label:
+			hotfix_uses_label.text = "HOTFIX REGISTERS (%d/%d USES)" % [int(current), int(max_val)]
+		if hotfix_toggle_check:
+			hotfix_toggle_check.disabled = (int(current) <= 0)
 
 func _on_hp_changed(current: int, max_hp: int, temp_hp: int) -> void:
 	if hp_label:
@@ -84,11 +147,17 @@ func _on_spell_slot_changed(level: int, current: int, max_slots: int) -> void:
 			if slot2_label: slot2_label.text = "Lvl 2 Slots: %d / %d" % [current, max_slots]
 		3:
 			if slot3_label: slot3_label.text = "Lvl 3 Slots: %d / %d" % [current, max_slots]
+			
+	var idx := spell_option_btn.selected if spell_option_btn else 0
+	if idx >= 0 and idx < _spell_ids_in_dropdown.size():
+		_update_casting_ui_for_spell(_spell_ids_in_dropdown[idx])
 
 func _on_condition_toggled(cond_name: StringName, active: bool) -> void:
 	match cond_name:
 		&"mage_armor":
 			if cond_mage_armor: cond_mage_armor.set_pressed_no_signal(active)
+			if dismiss_buff_btn and _get_selected_spell_id() == "mage_armour":
+				dismiss_buff_btn.visible = active
 		&"concentrating":
 			if cond_concentrating: cond_concentrating.set_pressed_no_signal(active)
 		&"overclocked":
@@ -121,7 +190,6 @@ func _on_long_rest_pressed() -> void:
 	StateManager.long_rest()
 
 func _on_cache_refresh_pressed() -> void:
-	# Default wizard Arcane Recovery at level 6: recover up to 3 slot levels (e.g., one lvl 3 or lvl 2+lvl 1)
 	StateManager.restore_spell_slot(3)
 
 func _on_expression_button_pressed(expr_name: String) -> void:
@@ -147,7 +215,7 @@ func _on_inject_jargon_pressed() -> void:
 func _on_condition_checkbox_toggled(active: bool, cond_name: String) -> void:
 	StateManager.set_condition(StringName(cond_name), active)
 
-# --- Hyperpad & Spell Controls ---
+# --- Hyperpad, Spell & Casting Controls ---
 
 func _populate_spell_dropdown() -> void:
 	if not spell_option_btn:
@@ -169,12 +237,92 @@ func _populate_spell_dropdown() -> void:
 			
 	if not _spell_ids_in_dropdown.is_empty():
 		spell_option_btn.select(0)
-		StateManager.select_spell(_spell_ids_in_dropdown[0])
+		_on_spell_option_selected(0)
+
+func _get_selected_spell_id() -> String:
+	if not spell_option_btn:
+		return ""
+	var idx := spell_option_btn.selected
+	if idx >= 0 and idx < _spell_ids_in_dropdown.size():
+		return _spell_ids_in_dropdown[idx]
+	return ""
 
 func _on_spell_option_selected(index: int) -> void:
 	if index >= 0 and index < _spell_ids_in_dropdown.size():
 		var sp_id := _spell_ids_in_dropdown[index]
 		StateManager.select_spell(sp_id)
+		_update_casting_ui_for_spell(sp_id)
+
+func _update_casting_ui_for_spell(spell_id: String) -> void:
+	var spell := StateManager.get_spell_by_id(spell_id)
+	if spell.is_empty():
+		return
+		
+	var base_lvl: int = int(spell.get("level", 0))
+	var slots: Dictionary = StateManager.state.get("spell_slots", {})
+	
+	# 1. Update Slot / Upcast Selector
+	if cast_level_option_btn:
+		cast_level_option_btn.clear()
+		if base_lvl == 0:
+			cast_level_option_btn.add_item("[Cantrip] Free (Unlimited)", 0)
+			cast_level_option_btn.set_item_metadata(0, 0)
+		else:
+			var item_idx: int = 0
+			for lvl in range(base_lvl, 4):
+				var info: Dictionary = slots.get(str(lvl), {})
+				var cur_slots: int = int(info.get("current", 0))
+				var max_slots: int = int(info.get("max", 0))
+				var prefix := "[Base]" if lvl == base_lvl else "[Upcast]"
+				cast_level_option_btn.add_item("%s Lvl %d Slot (%d/%d)" % [prefix, lvl, cur_slots, max_slots], lvl)
+				cast_level_option_btn.set_item_metadata(item_idx, lvl)
+				item_idx += 1
+		cast_level_option_btn.select(0)
+		
+	# 2. Update Hotfix Compatibility
+	var hotfix_info: Variant = spell.get("hotfix_compatible")
+	var can_dec: bool = false
+	var can_ref: bool = false
+	if hotfix_info is Dictionary:
+		can_dec = bool(hotfix_info.get("allow_decrypt", false))
+		can_ref = bool(hotfix_info.get("allow_refactor", false))
+		
+	if decrypt_check:
+		decrypt_check.disabled = not can_dec
+		if not can_dec: decrypt_check.set_pressed_no_signal(false)
+	if decrypt_type_option:
+		decrypt_type_option.disabled = not (can_dec and decrypt_check.is_pressed())
+		
+	if refactor_check:
+		refactor_check.disabled = not can_ref
+		if not can_ref: refactor_check.set_pressed_no_signal(false)
+	if refactor_shape_option:
+		refactor_shape_option.disabled = not (can_ref and refactor_check.is_pressed())
+	if refactor_range_option:
+		refactor_range_option.disabled = not (can_ref and refactor_check.is_pressed())
+		
+	# 3. Update Dismiss Buff Button
+	if dismiss_buff_btn:
+		var has_ma: bool = bool(StateManager.state.get("conditions", {}).get("mage_armor", false))
+		if spell_id == "mage_armour" and has_ma:
+			dismiss_buff_btn.visible = true
+			dismiss_buff_btn.text = "Dismiss Mage Armour"
+		else:
+			dismiss_buff_btn.visible = false
+
+func _on_hotfix_toggle_toggled(toggled_on: bool) -> void:
+	if hotfix_controls_vbox:
+		hotfix_controls_vbox.visible = toggled_on
+
+func _on_decrypt_check_toggled(toggled_on: bool) -> void:
+	if decrypt_type_option:
+		decrypt_type_option.disabled = not toggled_on
+
+func _on_refactor_check_toggled(toggled_on: bool) -> void:
+	if refactor_shape_option:
+		refactor_shape_option.disabled = not toggled_on
+	if refactor_range_option:
+		refactor_range_option.disabled = not toggled_on
 
 func _on_show_face_pressed() -> void:
 	StateManager.set_screen_mode(&"face")
@@ -185,16 +333,57 @@ func _on_show_terminal_pressed() -> void:
 func _on_show_hyperpad_pressed() -> void:
 	StateManager.set_screen_mode(&"hyperpad")
 
+func _on_show_radar_pressed() -> void:
+	StateManager.set_screen_mode(&"tactical")
+
 func _on_inspect_spell_pressed() -> void:
-	var idx := spell_option_btn.selected
-	if idx >= 0 and idx < _spell_ids_in_dropdown.size():
-		StateManager.select_spell(_spell_ids_in_dropdown[idx])
+	var sp_id := _get_selected_spell_id()
+	if sp_id != "":
+		StateManager.select_spell(sp_id)
 		StateManager.set_screen_mode(&"hyperpad")
 
 func _on_cast_spell_pressed() -> void:
-	var idx := spell_option_btn.selected
-	if idx >= 0 and idx < _spell_ids_in_dropdown.size():
-		StateManager.cast_spell(_spell_ids_in_dropdown[idx])
+	var sp_id := _get_selected_spell_id()
+	if sp_id == "":
+		return
+		
+	var cast_lvl: int = -1
+	if cast_level_option_btn and cast_level_option_btn.selected >= 0:
+		var meta: Variant = cast_level_option_btn.get_item_metadata(cast_level_option_btn.selected)
+		if meta != null:
+			cast_lvl = int(meta)
+			
+	var is_hf: bool = hotfix_toggle_check.is_pressed() if hotfix_toggle_check else false
+	var decrypt_val: String = ""
+	var refactor_sh: String = ""
+	var refactor_rg: String = ""
+	
+	if is_hf:
+		if decrypt_check and decrypt_check.is_pressed() and decrypt_type_option:
+			decrypt_val = decrypt_type_option.get_item_text(decrypt_type_option.selected)
+		if refactor_check and refactor_check.is_pressed():
+			if refactor_shape_option:
+				refactor_sh = refactor_shape_option.get_item_text(refactor_shape_option.selected).to_lower()
+			if refactor_range_option:
+				refactor_rg = refactor_range_option.get_item_text(refactor_range_option.selected)
+				
+	var hotfix_params: Dictionary = {
+		"active": is_hf,
+		"decrypt_type": decrypt_val,
+		"refactor_shape": refactor_sh,
+		"refactor_range": refactor_rg
+	}
+	
+	StateManager.cast_spell(sp_id, cast_lvl, hotfix_params)
+	_update_casting_ui_for_spell(sp_id)
+
+func _on_dismiss_buff_pressed() -> void:
+	var sp_id := _get_selected_spell_id()
+	if sp_id == "mage_armour":
+		StateManager.set_condition(&"mage_armor", false)
+		StateManager.add_terminal_log("MAGE ARMOUR DE-SYNCHRONIZED // FIELD DISMISSED")
+		if dismiss_buff_btn:
+			dismiss_buff_btn.visible = false
 
 func _on_break_conc_pressed() -> void:
 	StateManager.break_concentration()

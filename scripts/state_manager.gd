@@ -14,6 +14,7 @@ signal terminal_cleared()
 signal screen_mode_changed(mode: StringName)
 signal spell_selected(spell_id: String)
 signal spell_cast_requested(spell_id: String, level: int)
+signal spell_cast_executed(cast_event: Dictionary)
 signal concentration_changed(active: bool, spell_name: String)
 signal resources_changed(resource_name: StringName, current: Variant, max_val: Variant)
 signal state_reloaded()
@@ -298,9 +299,12 @@ func long_rest() -> void:
 	
 	var resources: Dictionary = state.get("resources", {})
 	if resources.has("hotfix"):
-		resources["hotfix"]["current"] = resources["hotfix"].get("max", 5)
+		var hf_max: int = int(resources["hotfix"].get("max", 5))
+		resources["hotfix"]["current"] = hf_max
+		resources_changed.emit(&"hotfix", hf_max, hf_max)
 	if resources.has("cache_refresh"):
 		resources["cache_refresh"]["available"] = true
+		resources_changed.emit(&"cache_refresh", true, true)
 	state["resources"] = resources
 	
 	hp_changed.emit(max_hp, max_hp, 0)
@@ -437,7 +441,8 @@ func toggle_screen_mode() -> void:
 	match current_screen_mode:
 		&"face": set_screen_mode(&"terminal")
 		&"terminal": set_screen_mode(&"hyperpad")
-		&"hyperpad": set_screen_mode(&"face")
+		&"hyperpad": set_screen_mode(&"tactical")
+		&"tactical": set_screen_mode(&"face")
 		_: set_screen_mode(&"face")
 
 func select_spell(spell_id: String) -> void:
@@ -450,23 +455,63 @@ func get_spell_by_id(spell_id: String) -> Dictionary:
 			return sp
 	return {}
 
-func cast_spell(spell_id: String) -> bool:
+func cast_spell(spell_id: String, cast_level: int = -1, hotfix_params: Dictionary = {}) -> bool:
 	var spell := get_spell_by_id(spell_id)
 	if spell.is_empty():
 		add_terminal_log("ERR: SPELL ID '%s' NOT FOUND IN HYPERPAD" % spell_id)
 		return false
 		
-	var lvl: int = int(spell.get("level", 0))
+	var base_lvl: int = int(spell.get("level", 0))
+	var effective_lvl: int = base_lvl if cast_level < 0 else cast_level
 	var spell_name: String = str(spell.get("name", spell_id))
+	var archetype: String = str(spell.get("archetype", "utility_diagnostic"))
 	
-	if lvl > 0:
-		var slot_used := use_spell_slot(lvl)
+	# 1. Spell Slot Validation & Consumption
+	if effective_lvl > 0:
+		var slot_used := use_spell_slot(effective_lvl)
 		if not slot_used:
-			add_terminal_log("ERR: CANNOT EXECUTE [%s] // LVL %d EXHAUSTED" % [spell_name.to_upper(), lvl])
+			add_terminal_log("ERR: CANNOT EXECUTE [%s] // LVL %d EXHAUSTED" % [spell_name.to_upper(), effective_lvl])
 			return false
 	
+	# 2. Hotfix Evaluation (Decrypt & Refactor)
+	var is_hotfix: bool = bool(hotfix_params.get("active", false))
+	var decrypt_type: String = str(hotfix_params.get("decrypt_type", ""))
+	var refactor_shape: String = str(hotfix_params.get("refactor_shape", ""))
+	var refactor_range: String = str(hotfix_params.get("refactor_range", ""))
+	
+	if is_hotfix:
+		var resources: Dictionary = state.get("resources", {})
+		var hf: Dictionary = resources.get("hotfix", {})
+		var hf_cur: int = int(hf.get("current", 0))
+		var hf_max: int = int(hf.get("max", 5))
+		
+		if hf_cur <= 0:
+			add_terminal_log("WARN: HOTFIX REGISTERS DEPLETED (0/%d USES) // DEFAULTING TO STANDARD COMPILATION" % hf_max)
+			is_hotfix = false
+		else:
+			hf_cur -= 1
+			hf["current"] = hf_cur
+			resources["hotfix"] = hf
+			state["resources"] = resources
+			resources_changed.emit(&"hotfix", hf_cur, hf_max)
+			add_terminal_log("HOTFIX ENGAGED // REGISTERS: %d/%d REMAINING" % [hf_cur, hf_max])
+			
+			if decrypt_type != "":
+				var orig_type: String = ""
+				if spell.get("damage") is Dictionary:
+					orig_type = str(spell.get("damage", {}).get("type", "Standard"))
+				add_terminal_log("HOTFIX-DECRYPT // DAMAGE OVERRIDE: %s -> [%s]" % [orig_type.to_upper(), decrypt_type.to_upper()])
+				
+			if refactor_shape != "":
+				add_terminal_log("HOTFIX-REFACTOR // GEOMETRY OVERRIDE -> [%s]" % refactor_shape.to_upper())
+			if refactor_range != "":
+				add_terminal_log("HOTFIX-REFACTOR // SPATIAL RANGE EXTENDED -> [%s]" % refactor_range.to_upper())
+
+	# 3. Concentration Management
 	var is_conc: bool = bool(spell.get("is_concentration", false))
 	if is_conc:
+		if active_concentration_spell != "" and active_concentration_spell != spell_name:
+			add_terminal_log("DE-SYNC PREVIOUS FOCUS: [%s]" % active_concentration_spell.to_upper())
 		active_concentration_spell = spell_name
 		set_condition(&"concentrating", true)
 		var conds: Dictionary = state.get("conditions", {})
@@ -474,9 +519,63 @@ func cast_spell(spell_id: String) -> bool:
 		state["conditions"] = conds
 		concentration_changed.emit(true, spell_name)
 		add_terminal_log("LINK LOCKED // CONCENTRATING ON [%s]" % spell_name.to_upper())
+
+	# 4. Standard Side Effects Execution
+	var side_effects: Dictionary = spell.get("side_effects", {})
+	var toggle_cond: String = str(side_effects.get("toggle_condition", ""))
+	if toggle_cond != "" and toggle_cond != "concentrating":
+		set_condition(StringName(toggle_cond), true)
 		
-	add_terminal_log("EXEC ROUTINE // [%s] (LVL %d) [OK]" % [spell_name.to_upper(), lvl])
-	spell_cast_requested.emit(spell_id, lvl)
+	var temp_hp: int = int(side_effects.get("temp_hp_granted", 0))
+	if temp_hp > 0:
+		set_temp_hp(temp_hp)
+		
+	var expr: String = str(side_effects.get("expression_trigger", ""))
+	var expr_dur: float = float(side_effects.get("expression_duration", 1.2))
+	if expr != "":
+		set_expression(StringName(expr), expr_dur)
+		
+	var notice: String = str(side_effects.get("terminal_notice", ""))
+	if notice != "":
+		add_terminal_log(notice)
+
+	# 5. Prepare and Dispatch Cast Event
+	var effective_damage: Variant = spell.get("damage")
+	if is_hotfix and decrypt_type != "" and (effective_damage is Dictionary):
+		var dmg_dict: Dictionary = (effective_damage as Dictionary).duplicate()
+		dmg_dict["type"] = decrypt_type
+		effective_damage = dmg_dict
+		
+	var effective_area: Variant = spell.get("area")
+	if is_hotfix and refactor_shape != "":
+		var area_dict: Dictionary = (effective_area as Dictionary).duplicate() if (effective_area is Dictionary) else {}
+		area_dict["shape"] = refactor_shape
+		if not area_dict.has("size_ft"):
+			area_dict["size_ft"] = 20
+		effective_area = area_dict
+
+	var cast_event: Dictionary = {
+		"spell_id": spell_id,
+		"spell_name": spell_name,
+		"base_level": base_lvl,
+		"cast_level": effective_lvl,
+		"archetype": archetype,
+		"is_upcast": (effective_lvl > base_lvl),
+		"area": effective_area,
+		"damage": effective_damage,
+		"hotfix_active": is_hotfix,
+		"decrypt_type": decrypt_type,
+		"refactor_shape": refactor_shape,
+		"refactor_range": refactor_range
+	}
+
+	add_terminal_log("EXEC COMPILER // [%s] (%s) [STATUS: OK]" % [
+		spell_name.to_upper(),
+		("CANTRIP" if effective_lvl == 0 else ("SLOT LVL %d" % effective_lvl))
+	])
+	
+	spell_cast_requested.emit(spell_id, effective_lvl)
+	spell_cast_executed.emit(cast_event)
 	save_state()
 	return true
 

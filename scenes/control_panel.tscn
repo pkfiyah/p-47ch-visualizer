@@ -217,6 +217,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Show Spells"
 
+[node name="ShowRadarBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ScreenModesHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Show Radar"
+
 [node name="SpellSelectHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection"]
 layout_mode = 2
 theme_override_constants/separation = 6
@@ -229,12 +235,103 @@ size_flags_horizontal = 3
 [node name="InspectSpellBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/SpellSelectHBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Inspect"
+text = "Inspect Card"
 
-[node name="CastSpellBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/SpellSelectHBox"]
+[node name="CastingParametersVBox" type="VBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SlotLevelHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox"]
+layout_mode = 2
+
+[node name="SlotLevelLabel" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/SlotLevelHBox"]
+layout_mode = 2
+text = "Cast Slot Level:"
+
+[node name="CastLevelOptionBtn" type="OptionButton" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/SlotLevelHBox"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "Cast Routine"
+size_flags_horizontal = 3
+
+[node name="HotfixPanel" type="PanelContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HotfixMargin" type="MarginContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 6
+
+[node name="HotfixVBox" type="VBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="HotfixHeaderHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox"]
+layout_mode = 2
+
+[node name="HotfixUsesLabel" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox/HotfixHeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+text = "HOTFIX REGISTERS (5/5 USES)"
+
+[node name="HotfixToggleCheck" type="CheckBox" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox/HotfixHeaderHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Arm Hotfix"
+
+[node name="HotfixControlsVBox" type="VBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DecryptHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox/HotfixControlsVBox"]
+layout_mode = 2
+
+[node name="DecryptCheck" type="CheckBox" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox/HotfixControlsVBox/DecryptHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Decrypt:"
+
+[node name="DecryptTypeOption" type="OptionButton" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox/HotfixControlsVBox/DecryptHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="RefactorHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox/HotfixControlsVBox"]
+layout_mode = 2
+
+[node name="RefactorCheck" type="CheckBox" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox/HotfixControlsVBox/RefactorHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Refactor:"
+
+[node name="RefactorShapeOption" type="OptionButton" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox/HotfixControlsVBox/RefactorHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="RefactorRangeOption" type="OptionButton" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox/HotfixControlsVBox/RefactorHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CastActionsHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CastSpellBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/CastActionsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "EXECUTE COMPILATION (CAST)"
+
+[node name="DismissBuffBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/CastActionsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Dismiss Buff"
 
 [node name="ConcHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection"]
 layout_mode = 2
@@ -419,7 +516,12 @@ text = "Hotfix: 5/5"
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ScreenModesHBox/ShowFaceBtn" to="." method="_on_show_face_pressed"]
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ScreenModesHBox/ShowTerminalBtn" to="." method="_on_show_terminal_pressed"]
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ScreenModesHBox/ShowHyperpadBtn" to="." method="_on_show_hyperpad_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ScreenModesHBox/ShowRadarBtn" to="." method="_on_show_radar_pressed"]
 [connection signal="item_selected" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/SpellSelectHBox/SpellOptionBtn" to="." method="_on_spell_option_selected"]
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/SpellSelectHBox/InspectSpellBtn" to="." method="_on_inspect_spell_pressed"]
-[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/SpellSelectHBox/CastSpellBtn" to="." method="_on_cast_spell_pressed"]
+[connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox/HotfixHeaderHBox/HotfixToggleCheck" to="." method="_on_hotfix_toggle_toggled"]
+[connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox/HotfixControlsVBox/DecryptHBox/DecryptCheck" to="." method="_on_decrypt_check_toggled"]
+[connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox/HotfixControlsVBox/RefactorHBox/RefactorCheck" to="." method="_on_refactor_check_toggled"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/CastActionsHBox/CastSpellBtn" to="." method="_on_cast_spell_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/CastActionsHBox/DismissBuffBtn" to="." method="_on_dismiss_buff_pressed"]
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ConcHBox/BreakConcBtn" to="." method="_on_break_conc_pressed"]

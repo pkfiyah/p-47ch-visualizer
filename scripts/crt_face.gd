@@ -41,6 +41,8 @@ var matrix_buffer: PackedByteArray = PackedByteArray()
 @onready var screen_hud_overlay: Control = $ScreenHudOverlay
 @onready var crt_shader_overlay: ColorRect = $CrtShaderOverlay
 @onready var spell_datastore: Control = %SpellDatastore
+@onready var retro_radar_window: RetroWindowFrame = %RetroRadarWindow
+@onready var radar_dock_button: Button = %RadarDockButton
 
 # Concentration State Beacon
 @onready var concentration_beacon: Control = %ConcentrationBeacon
@@ -86,7 +88,14 @@ func _ready() -> void:
 		StateManager.damage_taken.connect(_on_damage_taken)
 		StateManager.hp_changed.connect(_on_hp_changed)
 		StateManager.condition_toggled.connect(_on_condition_toggled)
+		StateManager.spell_cast_executed.connect(_on_spell_cast_executed)
 		StateManager.state_reloaded.connect(_refresh_hud_state)
+		
+		if retro_radar_window:
+			retro_radar_window.window_minimized.connect(_on_radar_window_minimized)
+			retro_radar_window.window_restored.connect(_on_radar_window_restored)
+		if radar_dock_button:
+			radar_dock_button.pressed.connect(_on_radar_dock_pressed)
 		
 		# Set initial state
 		var display_info: Dictionary = StateManager.state.get("display", {})
@@ -355,16 +364,72 @@ func _on_damage_taken(_amount: int, is_critical: bool) -> void:
 
 func _on_screen_mode_changed(mode: StringName) -> void:
 	var is_face := (mode == &"face")
+	var is_terminal := (mode == &"terminal")
+	var is_hyperpad := (mode == &"hyperpad")
+	var is_tactical := (mode == &"tactical" or mode == &"wireframe")
+	
 	face_canvas.visible = is_face
 	# HUD overlay (HP bar, condition badges, concentration beacon) is
 	# only relevant on the face screen — hide it on terminal & hyperpad.
 	if screen_hud_overlay:
 		screen_hud_overlay.visible = is_face
-	terminal_container.visible = (mode == &"terminal")
+	terminal_container.visible = is_terminal
 	if spell_datastore:
-		spell_datastore.visible = (mode == &"hyperpad")
-	if mode == &"terminal":
+		spell_datastore.visible = is_hyperpad
+		
+	if retro_radar_window:
+		if is_tactical:
+			var win_w: float = 320.0
+			var win_h: float = 240.0
+			var corner_pos := Vector2(maxf(20.0, size.x - win_w - 20.0), 20.0)
+			var dock_pos := Vector2(maxf(20.0, size.x - 210.0 - 20.0), size.y - 36.0)
+			retro_radar_window.open_rect = Rect2(corner_pos, Vector2(win_w, win_h))
+			retro_radar_window.dock_rect = Rect2(dock_pos, Vector2(210, 26))
+			retro_radar_window.popup_window(0.0, corner_pos)
+			if radar_dock_button: radar_dock_button.visible = false
+		elif is_hyperpad:
+			retro_radar_window.visible = false
+			if radar_dock_button: radar_dock_button.visible = false
+			
+	if is_terminal:
 		_scroll_terminal_to_bottom()
+
+func _on_spell_cast_executed(cast_event: Dictionary) -> void:
+	var area_info: Variant = cast_event.get("area")
+	if area_info is Dictionary and retro_radar_window:
+		var shape_str: String = str(area_info.get("shape", "cube"))
+		var size_val: int = int(area_info.get("size_ft", 20))
+		var orig_str: String = str(area_info.get("origin", "point"))
+		retro_radar_window.set_shape(shape_str, size_val, orig_str)
+		
+		if radar_dock_button:
+			radar_dock_button.text = "[#] RADAR: %s %dFT" % [shape_str.to_upper(), size_val]
+			radar_dock_button.visible = false
+			
+		var win_w: float = 320.0
+		var win_h: float = 240.0
+		var corner_pos := Vector2(maxf(20.0, size.x - win_w - 20.0), 20.0)
+		var dock_pos := Vector2(maxf(20.0, size.x - 210.0 - 20.0), size.y - 36.0)
+		retro_radar_window.open_rect = Rect2(corner_pos, Vector2(win_w, win_h))
+		retro_radar_window.dock_rect = Rect2(dock_pos, Vector2(210, 26))
+		retro_radar_window.popup_window(4.5, corner_pos)
+	
+	# Brief matrix eye glitch/flare on casting
+	glitch_intensity = maxf(glitch_intensity, 0.45)
+	var tw := create_tween()
+	tw.tween_property(self, "glitch_intensity", 0.0, 0.6)
+
+func _on_radar_window_minimized() -> void:
+	if radar_dock_button:
+		radar_dock_button.visible = (StateManager.current_screen_mode == &"face" or StateManager.current_screen_mode == &"terminal")
+
+func _on_radar_window_restored() -> void:
+	if radar_dock_button:
+		radar_dock_button.visible = false
+
+func _on_radar_dock_pressed() -> void:
+	if retro_radar_window:
+		retro_radar_window.restore_window()
 
 func _on_terminal_mode_changed(enabled: bool) -> void:
 	# Defer to screen_mode_changed as the authoritative source.
@@ -372,7 +437,7 @@ func _on_terminal_mode_changed(enabled: bool) -> void:
 	# which must NOT snap us back to face — only toggle between face <-> terminal
 	# when the StateManager agrees we are in one of those two modes.
 	var current_mode: StringName = StateManager.current_screen_mode
-	if current_mode == &"hyperpad":
+	if current_mode == &"hyperpad" or current_mode == &"tactical":
 		return
 	_on_screen_mode_changed(&"terminal" if enabled else &"face")
 
