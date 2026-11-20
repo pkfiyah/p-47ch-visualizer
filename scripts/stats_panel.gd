@@ -3,7 +3,7 @@ extends Control
 
 const COLOR_ORANGE: Color = Color(1.0, 0.58, 0.12, 1.0) # Vintage Orange Phosphor / LED
 const COLOR_YELLOW: Color = Color(1.0, 0.80, 0.20, 1.0) # Warm Amber / Gold
-const COLOR_UNLIT: Color = Color(0.14, 0.10, 0.08, 0.5)
+const COLOR_UNLIT: Color = Color(0.18, 0.14, 0.12, 0.8)  # Dim unlit LED
 
 @onready var str_box: Control = %StrBox
 @onready var dex_box: Control = %DexBox
@@ -53,15 +53,65 @@ func _setup_stat_box(box: Control, stat_key: String, channel_label: String, data
 	var mod: int = int(data.get("modifier", 0))
 	var is_save_prof: bool = bool(data.get("save_proficient", false))
 	var save_val: int = mod + (prof_bonus if is_save_prof else 0)
+	
+	# Suggestion 3: Live dynamic data binding
+	var stat_name: Label = box.find_child("StatName", true, false) as Label
+	if stat_name:
+		stat_name.text = channel_label
+		
+	var mod_val: Label = box.find_child("ModVal", true, false) as Label
+	if mod_val:
+		mod_val.text = "%+d" % mod
+		if is_primary:
+			mod_val.add_theme_color_override("font_color", Color(0.2, 0.95, 1.0, 1.0))
+		else:
+			mod_val.add_theme_color_override("font_color", COLOR_YELLOW if mod > 0 else Color(0.85, 0.85, 0.8, 1.0))
+			
+	var score_val: Label = box.find_child("ScoreVal", true, false) as Label
+	if score_val:
+		score_val.text = str(total_score)
+		
+	var save_led: ColorRect = box.find_child("SaveLed", true, false) as ColorRect
+	if save_led:
+		save_led.color = COLOR_ORANGE if is_save_prof else COLOR_UNLIT
+		
+	var save_bonus_val: Label = box.find_child("SaveBonusVal", true, false) as Label
+	if save_bonus_val:
+		save_bonus_val.text = "%+d" % save_val
+		save_bonus_val.add_theme_color_override("font_color", COLOR_ORANGE if is_save_prof else Color(0.65, 0.7, 0.75, 1.0))
+		
+	var save_badge: Label = box.find_child("SaveBadge", true, false) as Label
+	if save_badge:
+		save_badge.text = "[PROF]" if is_save_prof else ""
+		save_badge.add_theme_color_override("font_color", COLOR_ORANGE)
 			
 	box.mouse_filter = Control.MOUSE_FILTER_STOP
 	box.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	
-	if not box.is_connected("gui_input", _on_stat_box_input.bind(stat_key, base_score, bonus, bonus_source, total_score, mod, save_val, is_save_prof)):
-		box.gui_input.connect(_on_stat_box_input.bind(stat_key, base_score, bonus, bonus_source, total_score, mod, save_val, is_save_prof))
+	# Store metadata for click telemetry
+	box.set_meta("stat_key", stat_key)
+	box.set_meta("base", base_score)
+	box.set_meta("bonus", bonus)
+	box.set_meta("source", bonus_source)
+	box.set_meta("total", total_score)
+	box.set_meta("mod", mod)
+	box.set_meta("save", save_val)
+	box.set_meta("is_prof", is_save_prof)
+	
+	if not box.is_connected("gui_input", _on_stat_box_clicked.bind(box)):
+		box.gui_input.connect(_on_stat_box_clicked.bind(box))
 
-func _on_stat_box_input(event: InputEvent, stat_key: String, base: int, bonus: int, source: String, total: int, mod: int, save: int, is_prof: bool) -> void:
+func _on_stat_box_clicked(event: InputEvent, target_box: Control) -> void:
 	if event is InputEventMouseButton and event.is_pressed() and event.button_index == MOUSE_BUTTON_LEFT:
+		var stat_key: String = str(target_box.get_meta("stat_key", "STAT"))
+		var base: int = int(target_box.get_meta("base", 10))
+		var bonus: int = int(target_box.get_meta("bonus", 0))
+		var source: String = str(target_box.get_meta("source", ""))
+		var total: int = int(target_box.get_meta("total", 10))
+		var mod: int = int(target_box.get_meta("mod", 0))
+		var save: int = int(target_box.get_meta("save", 0))
+		var is_prof: bool = bool(target_box.get_meta("is_prof", false))
+		
 		var bonus_str := (" + %d (%s)" % [bonus, source]) if bonus > 0 else ""
 		var prof_str := "PROFICIENT" if is_prof else "STANDARD"
 		var log_msg := "TELEMETRY // %s CORE: Base %d%s = %d | MOD: %+d | SAVE: %+d [%s]" % [

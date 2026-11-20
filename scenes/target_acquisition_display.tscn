@@ -1,0 +1,122 @@
+[gd_scene format=3 uid="uid://b2k8w7yaq5v4a"]
+
+[ext_resource type="Script" path="res://scripts/target_acquisition_display.gd" id="1_controller"]
+[ext_resource type="FontFile" uid="uid://d282wcirv44cm" path="res://fonts/Ac437_IBM_Conv.ttf" id="2_font"]
+[ext_resource type="Script" path="res://scripts/target_radar_canvas.gd" id="3_canvas"]
+
+[node name="TargetAcquisitionDisplay" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_controller")
+
+[node name="BackgroundPlate" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.012, 0.032, 0.026, 0.95)
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="SubViewportContainer"]
+transparent_bg = true
+handle_input_locally = false
+size = Vector2i(1920, 1080)
+render_target_update_mode = 4
+
+[node name="RadarCanvas" type="Control" parent="SubViewportContainer/SubViewport"]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_canvas")
+
+[node name="HudOverlay" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 6
+
+[node name="HudVBox" type="VBoxContainer" parent="HudOverlay"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TopHBox" type="HBoxContainer" parent="HudOverlay/HudVBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ModeLabel" type="Label" parent="HudOverlay/HudVBox/TopHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.25, 0.9, 0.6, 0.85)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+text = "SYS: TACTICAL ACQUIRE // 2D RADAR"
+vertical_alignment = 1
+
+[node name="TargetsLabel" type="Label" parent="HudOverlay/HudVBox/TopHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.8, 0.25, 0.95)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+text = "TARGETS: 1 [BIO / CYBER]"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Spacer" type="Control" parent="HudOverlay/HudVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="BottomHBox" type="HBoxContainer" parent="HudOverlay/HudVBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="RangeLabel" type="Label" parent="HudOverlay/HudVBox/BottomHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.25, 0.9, 0.6, 0.75)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+text = "RANGE: 30 FT // RADAR SPAN: 100%"
+vertical_alignment = 1
+
+[node name="StatusLabel" type="Label" parent="HudOverlay/HudVBox/BottomHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 1, 0.6, 0.9)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+text = "STATUS: LOCK ACQUIRED // AZIMUTH: TRACKING"
+horizontal_alignment = 2
+vertical_alignment = 1

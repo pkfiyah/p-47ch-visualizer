@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://crflanaihwacs" path="res://scripts/spell_datastore.gd" id="1_script"]
 [ext_resource type="Theme" uid="uid://48w0qofuaij3" path="res://themes/default_stat_text.tres" id="2_theme"]
 [ext_resource type="PackedScene" uid="uid://b5r3w8xq1k2va" path="res://scenes/retro_window_frame.tscn" id="3_retro_window"]
+[ext_resource type="PackedScene" uid="uid://d3m8y7x1q4k9p" path="res://scenes/retro_target_window.tscn" id="4_retro_target"]
+[ext_resource type="FontFile" uid="uid://d282wcirv44cm" path="res://fonts/Ac437_IBM_Conv.ttf" id="5_font"]
 
 [node name="SpellDatastore" type="Control" unique_id=1929497973]
 layout_mode = 3
@@ -330,9 +332,44 @@ theme = ExtResource("2_theme")
 theme_override_colors/font_color = Color(1.0, 0.5, 0.9, 1)
 text = ""
 
-[node name="CardRadarWindow" parent="Margin/VBox/MainHBox/RightCardPanel/BottomQuadrantsHBox" unique_id=872391024 instance=ExtResource("3_retro_window")]
+[node name="RadarSlotVBox" type="VBoxContainer" parent="Margin/VBox/MainHBox/RightCardPanel/BottomQuadrantsHBox" unique_id=872391024]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="RadarSlotTabs" type="HBoxContainer" parent="Margin/VBox/MainHBox/RightCardPanel/BottomQuadrantsHBox/RadarSlotVBox" unique_id=872391025]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(380, 320)
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="BtnTabRadar" type="Button" parent="Margin/VBox/MainHBox/RightCardPanel/BottomQuadrantsHBox/RadarSlotVBox/RadarSlotTabs" unique_id=872391026]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(125, 24)
+layout_mode = 2
+focus_mode = 0
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 11
+text = "[#] RADAR (AOE)"
+
+[node name="BtnTabTarget" type="Button" parent="Margin/VBox/MainHBox/RightCardPanel/BottomQuadrantsHBox/RadarSlotVBox/RadarSlotTabs" unique_id=872391027]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(135, 24)
+layout_mode = 2
+focus_mode = 0
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 11
+text = "[+] ACQUIRE (TARGET)"
+
+[node name="CardRadarWindow" parent="Margin/VBox/MainHBox/RightCardPanel/BottomQuadrantsHBox/RadarSlotVBox" unique_id=872391028 instance=ExtResource("3_retro_window")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 290)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+
+[node name="CardTargetWindow" parent="Margin/VBox/MainHBox/RightCardPanel/BottomQuadrantsHBox/RadarSlotVBox" unique_id=872391029 instance=ExtResource("4_retro_target")]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(380, 290)
 layout_mode = 2
 size_flags_horizontal = 0
 size_flags_vertical = 0

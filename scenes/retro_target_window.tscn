@@ -1,0 +1,208 @@
+[gd_scene format=3 uid="uid://d3m8y7x1q4lap"]
+
+[ext_resource type="Script" path="res://scripts/retro_target_window.gd" id="1_script"]
+[ext_resource type="FontFile" uid="uid://d282wcirv44cm" path="res://fonts/Ac437_IBM_Conv.ttf" id="2_font"]
+[ext_resource type="PackedScene" uid="uid://b2k8w7x9q5v4a" path="res://scenes/target_acquisition_display.tscn" id="3_target_display"]
+
+[node name="RetroTargetWindow" type="Control"]
+custom_minimum_size = Vector2(260, 200)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 380.0
+offset_bottom = 290.0
+script = ExtResource("1_script")
+
+[node name="BgPlate" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.75, 0.75, 0.75, 1)
+
+[node name="BevelTopHighlight" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 2.0
+grow_horizontal = 2
+
+[node name="BevelLeftHighlight" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 9
+anchor_bottom = 1.0
+offset_right = 2.0
+grow_vertical = 2
+
+[node name="BevelBottomShadow" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -2.0
+grow_horizontal = 2
+grow_vertical = 0
+color = Color(0.25, 0.25, 0.25, 1)
+
+[node name="BevelRightShadow" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -2.0
+grow_horizontal = 0
+grow_vertical = 2
+color = Color(0.25, 0.25, 0.25, 1)
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 3
+theme_override_constants/margin_top = 3
+theme_override_constants/margin_right = 3
+theme_override_constants/margin_bottom = 3
+
+[node name="WindowVBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="TitleBar" type="ColorRect" parent="Margin/WindowVBox"]
+custom_minimum_size = Vector2(0, 22)
+layout_mode = 2
+color = Color(0, 0.25, 0.35, 1)
+
+[node name="TitleMargin" type="MarginContainer" parent="Margin/WindowVBox/TitleBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 1
+theme_override_constants/margin_right = 2
+theme_override_constants/margin_bottom = 1
+
+[node name="TitleHBox" type="HBoxContainer" parent="Margin/WindowVBox/TitleBar/TitleMargin"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="IconLabel" type="Label" parent="Margin/WindowVBox/TitleBar/TitleMargin/TitleHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.25, 1, 0.65, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 13
+text = "[+]"
+
+[node name="TitleLabel" type="Label" parent="Margin/WindowVBox/TitleBar/TitleMargin/TitleHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+clip_text = true
+text_overrun_behavior = 3
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 12
+text = "ACQUIRE.EXE - [1 TARGET // 30FT]"
+vertical_alignment = 1
+
+[node name="ButtonsHBox" type="HBoxContainer" parent="Margin/WindowVBox/TitleBar/TitleMargin/TitleHBox"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="BtnMin" type="Button" parent="Margin/WindowVBox/TitleBar/TitleMargin/TitleHBox/ButtonsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+text = "_"
+
+[node name="BtnMax" type="Button" parent="Margin/WindowVBox/TitleBar/TitleMargin/TitleHBox/ButtonsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+text = "□"
+
+[node name="BtnClose" type="Button" parent="Margin/WindowVBox/TitleBar/TitleMargin/TitleHBox/ButtonsHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+focus_mode = 0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 10
+text = "✕"
+
+[node name="ContentSunkenPanel" type="PanelContainer" parent="Margin/WindowVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ContentBg" type="ColorRect" parent="Margin/WindowVBox/ContentSunkenPanel"]
+layout_mode = 2
+color = Color(0.015, 0.035, 0.05, 1)
+
+[node name="SunkenTop" type="ColorRect" parent="Margin/WindowVBox/ContentSunkenPanel"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+size_flags_vertical = 0
+color = Color(0.2, 0.2, 0.2, 1)
+
+[node name="SunkenLeft" type="ColorRect" parent="Margin/WindowVBox/ContentSunkenPanel"]
+custom_minimum_size = Vector2(2, 0)
+layout_mode = 2
+size_flags_horizontal = 0
+color = Color(0.2, 0.2, 0.2, 1)
+
+[node name="TargetAcquisitionDisplay" parent="Margin/WindowVBox/ContentSunkenPanel" instance=ExtResource("3_target_display")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="StatusBar" type="ColorRect" parent="Margin/WindowVBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+color = Color(0.75, 0.75, 0.75, 1)
+
+[node name="StatusSunkenTop" type="ColorRect" parent="Margin/WindowVBox/StatusBar"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 1.0
+grow_horizontal = 2
+color = Color(0.4, 0.4, 0.4, 1)
+
+[node name="StatusMargin" type="MarginContainer" parent="Margin/WindowVBox/StatusBar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 1
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 1
+
+[node name="StatusLabel" type="Label" parent="Margin/WindowVBox/StatusBar/StatusMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+clip_text = true
+text_overrun_behavior = 3
+theme_override_colors/font_color = Color(0.1, 0.1, 0.1, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 11
+text = "TARGET: 1 [CREATURE] // IFF: HOSTILE // RANGE: 30FT"
+vertical_alignment = 1

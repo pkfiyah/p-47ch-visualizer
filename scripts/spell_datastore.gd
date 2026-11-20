@@ -31,8 +31,14 @@ extends Control
 @onready var tactical_refactor_shapes: Label = %TacticalRefactorShapes
 @onready var tactical_buffs: Label = %TacticalBuffs
 
-# --- Radar (bottom-right quadrant) ---
+# --- Radar & Target Lock (bottom-right quadrant) ---
 @onready var card_radar_window: RetroWindowFrame = %CardRadarWindow
+@onready var card_target_window: RetroTargetWindow = %CardTargetWindow
+@onready var radar_slot_tabs: HBoxContainer = %RadarSlotTabs
+@onready var btn_tab_radar: Button = %BtnTabRadar
+@onready var btn_tab_target: Button = %BtnTabTarget
+
+var current_radar_tab: String = "radar"
 
 # --- Footer ---
 @onready var cast_button: Button = %CastButton
@@ -61,6 +67,10 @@ func _ready() -> void:
 		StateManager.concentration_changed.connect(func(_a: bool, _s: String) -> void: _update_cast_button_state())
 		
 		_setup_filter_buttons()
+		if btn_tab_radar:
+			btn_tab_radar.pressed.connect(_on_tab_radar_pressed)
+		if btn_tab_target:
+			btn_tab_target.pressed.connect(_on_tab_target_pressed)
 		if cast_button:
 			cast_button.pressed.connect(_on_cast_button_pressed)
 			
@@ -311,37 +321,77 @@ func _update_tactical_matrix(spell: Dictionary) -> void:
 		tactical_buffs.text = buffs_text
 		tactical_buffs.visible = buffs_text != ""
 
+func _on_tab_radar_pressed() -> void:
+	current_radar_tab = "radar"
+	_apply_radar_tab_selection()
+
+func _on_tab_target_pressed() -> void:
+	current_radar_tab = "target"
+	_apply_radar_tab_selection()
+
+func _apply_radar_tab_selection() -> void:
+	if current_radar_tab == "radar":
+		if card_radar_window: card_radar_window.visible = true
+		if card_target_window: card_target_window.visible = false
+		if btn_tab_radar: btn_tab_radar.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		if btn_tab_target: btn_tab_target.modulate = Color(0.6, 0.6, 0.6, 0.7)
+	else:
+		if card_radar_window: card_radar_window.visible = false
+		if card_target_window: card_target_window.visible = true
+		if btn_tab_radar: btn_tab_radar.modulate = Color(0.6, 0.6, 0.6, 0.7)
+		if btn_tab_target: btn_tab_target.modulate = Color(1.0, 1.0, 1.0, 1.0)
+
 func _update_radar(spell: Dictionary) -> void:
-	if not card_radar_window:
-		return
-		
 	var area_info: Variant = spell.get("area")
+	var target_str := str(spell.get("target", "")).strip_edges()
+	var range_str := str(spell.get("range", "30ft")).strip_edges()
+	
+	var has_aoe: bool = (area_info is Dictionary)
+	var has_target: bool = (target_str != "")
+	
+	# Update target acquisition window
+	if card_target_window:
+		card_target_window.set_target_data(target_str, range_str)
+		
+	# Update AoE radar window
 	var hotfix_info: Variant = spell.get("hotfix_compatible")
 	var shapes_to_show: Array[String] = []
 	var size_val: int = 20
 	var orig_str: String = "point"
 	
-	if area_info is Dictionary:
-		var default_sh := str(area_info.get("shape", "")).strip_edges().to_lower()
+	if has_aoe:
+		var default_sh := str((area_info as Dictionary).get("shape", "")).strip_edges().to_lower()
 		if default_sh != "":
 			shapes_to_show.append(default_sh)
-		size_val = int(area_info.get("size_ft", 20))
-		orig_str = str(area_info.get("origin", "point"))
+		size_val = int((area_info as Dictionary).get("size_ft", 20))
+		orig_str = str((area_info as Dictionary).get("origin", "point"))
 		
 	if hotfix_info is Dictionary:
-		var allowed_ref: Variant = hotfix_info.get("allowed_refactor_shapes")
+		var allowed_ref: Variant = (hotfix_info as Dictionary).get("allowed_refactor_shapes")
 		if allowed_ref is Array:
 			for ref_sh in allowed_ref:
 				var ref_clean := str(ref_sh).strip_edges().to_lower()
 				if ref_clean != "" and not shapes_to_show.has(ref_clean):
 					shapes_to_show.append(ref_clean)
-	
-	# Always show radar — use reticle for single-target / self / no-AoE spells
-	card_radar_window.visible = true
-	if shapes_to_show.is_empty():
-		card_radar_window.set_shape_sequence(["reticle"], size_val, orig_str)
+					
+	if card_radar_window:
+		if shapes_to_show.is_empty():
+			card_radar_window.set_shape_sequence(["reticle"], size_val, orig_str)
+		else:
+			card_radar_window.set_shape_sequence(shapes_to_show, size_val, orig_str)
+			
+	# Decide visibility & tabs
+	if has_aoe and has_target:
+		if radar_slot_tabs: radar_slot_tabs.visible = true
+		_apply_radar_tab_selection()
+	elif has_aoe:
+		if radar_slot_tabs: radar_slot_tabs.visible = false
+		if card_radar_window: card_radar_window.visible = true
+		if card_target_window: card_target_window.visible = false
 	else:
-		card_radar_window.set_shape_sequence(shapes_to_show, size_val, orig_str)
+		if radar_slot_tabs: radar_slot_tabs.visible = false
+		if card_radar_window: card_radar_window.visible = false
+		if card_target_window: card_target_window.visible = true
 
 func _update_cast_button_state() -> void:
 	var spell := StateManager.get_spell_by_id(current_spell_id)

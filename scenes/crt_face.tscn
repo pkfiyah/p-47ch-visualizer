@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://bvx40a1km3e1q" path="res://scenes/spell_datastore.tscn" id="3_spells"]
 [ext_resource type="PackedScene" uid="uid://b5r3w8xq1k2va" path="res://scenes/retro_window_frame.tscn" id="4_retro_window"]
 [ext_resource type="FontFile" uid="uid://b00g10h3r0v8" path="res://fonts/Ac437_IBM_Conv.ttf" id="5_font"]
+[ext_resource type="PackedScene" uid="uid://d3m8y7x1q4k9p" path="res://scenes/retro_target_window.tscn" id="6_retro_target"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
 shader = ExtResource("2_shader")
@@ -240,6 +241,35 @@ theme_override_colors/font_color = Color(0.1, 0.1, 0.1, 1)
 theme_override_fonts/font = ExtResource("5_font")
 theme_override_font_sizes/font_size = 12
 text = "[#] RADAR.EXE [MIN]"
+
+[node name="RetroTargetWindow" parent="." unique_id=1492048593 instance=ExtResource("6_retro_target")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 130.0
+offset_top = 80.0
+offset_right = 510.0
+offset_bottom = 370.0
+
+[node name="TargetDockButton" type="Button" parent="." unique_id=1582930492]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -450.0
+offset_top = -34.0
+offset_right = -240.0
+offset_bottom = -8.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.1, 0.1, 0.1, 1)
+theme_override_fonts/font = ExtResource("5_font")
+theme_override_font_sizes/font_size = 12
+text = "[+] ACQUIRE.EXE [MIN]"
 
 [node name="CrtShaderOverlay" type="ColorRect" parent="." unique_id=1089669594]
 material = SubResource("ShaderMaterial_crt")
