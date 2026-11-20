@@ -55,6 +55,26 @@ var is_concentrating: bool = false
 var conc_spell_name: String = ""
 var _conc_pulse_time: float = 0.0
 
+# Dead State & Boot Sequence
+var dead_timer: float = 0.0
+var is_booting: bool = false
+var boot_timer: float = 0.0
+const BOOT_DURATION: float = 4.8
+var _boot_lines_added: int = 0
+
+const BOOT_LOGS: Array[String] = [
+	"HARDWARE RESET: VECTOR 0xFFFF_0000",
+	"ANITRON CMOS RAM CHECK: 640 KB BASE [OK]",
+	"DMA CONTROLLER CH-04: INITIALIZED",
+	"GRIDRUNNER NEURAL BUS: IRQ 07 SYNC",
+	"PHOSPHOR CRT DEFLECTION COILS: CALIBRATED",
+	"LOADING P-47CH KERNEL v4.7.1... [OK]",
+	"OPTICAL MATRIX CALIBRATION: SENSORS ONLINE",
+	"CHECKING HOTFIX DECRYPT REGISTERS: 0x7FFE_04A2",
+	"QUANTUM BUFFER SYNCHRONIZED: NOMINAL",
+	"ALL SUBSYSTEMS VERIFIED. READY FOR RUNTIME."
+]
+
 # NOTE: HP / badge display is owned by VitalsPanel (stream_view.tscn).
 # CrtFace only manages its own face-canvas visibility and CRT effects.
 
@@ -82,6 +102,7 @@ func _ready() -> void:
 	
 	if not Engine.is_editor_hint():
 		StateManager.expression_changed.connect(_on_expression_changed)
+		StateManager.boot_sequence_started.connect(_on_boot_sequence_started)
 		StateManager.terminal_mode_changed.connect(_on_terminal_mode_changed)
 		StateManager.terminal_log_added.connect(_on_terminal_log_added)
 		StateManager.terminal_cleared.connect(_on_terminal_cleared)
@@ -134,8 +155,73 @@ func _process(delta: float) -> void:
 		glitch_intensity = maxf(0.0, glitch_intensity - delta * 1.5)
 		face_canvas.queue_redraw()
 		
-	if not terminal_container.visible:
+	if is_booting:
+		_process_boot_sequence(delta)
+	elif current_expression == &"dead":
+		var old_p := int(dead_timer / 0.85) % 2
+		dead_timer += delta
+		var new_p := int(dead_timer / 0.85) % 2
+		if old_p != new_p:
+			glitch_intensity = maxf(glitch_intensity, 0.4)
+		face_canvas.queue_redraw()
+	elif not terminal_container.visible:
 		_process_face_animations(delta)
+
+func _on_boot_sequence_started() -> void:
+	is_booting = true
+	boot_timer = 0.0
+	_boot_lines_added = 0
+	glitch_intensity = 0.65
+	if terminal_container: terminal_container.visible = false
+	face_canvas.visible = true
+	face_canvas.queue_redraw()
+
+func _process_boot_sequence(delta: float) -> void:
+	boot_timer += delta
+	
+	# Stage 1: Creator Company Logo (0.0s - 1.6s)
+	if boot_timer < 1.6:
+		if terminal_container: terminal_container.visible = false
+		if screen_hud_overlay: screen_hud_overlay.visible = false
+		face_canvas.visible = true
+		face_canvas.queue_redraw()
+		return
+		
+	# Stage 2: Rapid cuts between Terminal & Waking Eyes (1.6s - 4.2s)
+	if boot_timer < 4.2:
+		var cut_time := boot_timer - 1.6
+		var cut_phase := int(cut_time / 0.35)
+		var show_terminal := (cut_phase % 2 == 1)
+		
+		# Inject boot log lines progressively into terminal
+		var target_lines := mini(BOOT_LOGS.size(), int(cut_time / 0.25) + 1)
+		while _boot_lines_added < target_lines:
+			StateManager.add_terminal_log(">> " + BOOT_LOGS[_boot_lines_added])
+			_boot_lines_added += 1
+			_scroll_terminal_to_bottom()
+			
+		if terminal_container: terminal_container.visible = show_terminal
+		if screen_hud_overlay: screen_hud_overlay.visible = not show_terminal
+		face_canvas.visible = not show_terminal
+		face_canvas.queue_redraw()
+		return
+		
+	# Stage 3: Stabilization & Neutral Hand-Off (4.2s - 4.8s)
+	if boot_timer < BOOT_DURATION:
+		if terminal_container: terminal_container.visible = false
+		if screen_hud_overlay: screen_hud_overlay.visible = true
+		face_canvas.visible = true
+		face_canvas.queue_redraw()
+		return
+		
+	# Boot Sequence Complete -> Transition cleanly to Neutral
+	is_booting = false
+	current_expression = &"neutral"
+	if terminal_container: terminal_container.visible = false
+	if screen_hud_overlay: screen_hud_overlay.visible = true
+	face_canvas.visible = true
+	StateManager.add_terminal_log(">> SYSTEM INITIALIZATION COMPLETE. ONLINE.")
+	face_canvas.queue_redraw()
 
 func _process_face_animations(delta: float) -> void:
 	var needs_redraw := false
@@ -360,9 +446,141 @@ func _init_expression_patterns() -> void:
 		"00000000000000000000",
 		"00000000000000000000"
 	]
+	
+	# Dead State Warning Patterns (24 cols x 20 rows)
+	patterns[&"dead_triangle"] = [
+		"000000000001100000000000",
+		"000000000011110000000000",
+		"000000000110011000000000",
+		"000000001101101100000000",
+		"000000011001100110000000",
+		"000000110001100011000000",
+		"000001100001100001100000",
+		"000011000001100000110000",
+		"000110000001100000011000",
+		"001100000001100000001100",
+		"011000000001100000000110",
+		"110000000001100000000011",
+		"110000000000000000000011",
+		"110000000001100000000011",
+		"110000000001100000000011",
+		"110000000000000000000011",
+		"110000000000000000000011",
+		"111111111111111111111111",
+		"011111111111111111111110",
+		"001111111111111111111100"
+	]
+	
+	patterns[&"dead_skull"] = [
+		"000000111111111100000000",
+		"000011111111111111000000",
+		"000111111111111111100000",
+		"001111111111111111110000",
+		"011111111111111111111000",
+		"011110011111111001111000",
+		"111100001111110000111100",
+		"111100001111110000111100",
+		"111100001111110000111100",
+		"111110011100111001111100",
+		"011111111000011111111000",
+		"001111111100111111110000",
+		"000011111111111111000000",
+		"000001111111111110000000",
+		"000001111111111110000000",
+		"000001010101010110000000",
+		"000001010101010110000000",
+		"000001111111111110000000",
+		"000000111111111100000000",
+		"000000000000000000000000"
+	]
+	
+	# Waking Slit & Half Open Patterns (10x10)
+	patterns[&"wake_slit"] = [
+		"0000000000",
+		"0000000000",
+		"0000000000",
+		"0000000000",
+		"0111111110",
+		"0111111110",
+		"0000000000",
+		"0000000000",
+		"0000000000",
+		"0000000000"
+	]
+	
+	patterns[&"wake_half"] = [
+		"0000000000",
+		"0000000000",
+		"0011111100",
+		"0111111110",
+		"0111111110",
+		"0111111110",
+		"0000000000",
+		"0000000000",
+		"0000000000",
+		"0000000000"
+	]
+	
+	# Boot Sequence Spinning Eye Reticles (10x10)
+	patterns[&"spinner_0"] = [
+		"0000110000",
+		"0000110000",
+		"0000110000",
+		"0001111000",
+		"0011001100",
+		"0011001100",
+		"0001111000",
+		"0000110000",
+		"0000110000",
+		"0000110000"
+	]
+	
+	patterns[&"spinner_1"] = [
+		"0000000011",
+		"0000000110",
+		"0000001100",
+		"0001111000",
+		"0011001100",
+		"0011001100",
+		"0001111000",
+		"0011000000",
+		"0110000000",
+		"1100000000"
+	]
+	
+	patterns[&"spinner_2"] = [
+		"0000000000",
+		"0000000000",
+		"0000000000",
+		"0001111000",
+		"1111001111",
+		"1111001111",
+		"0001111000",
+		"0000000000",
+		"0000000000",
+		"0000000000"
+	]
+	
+	patterns[&"spinner_3"] = [
+		"1100000000",
+		"0110000000",
+		"0011000000",
+		"0001111000",
+		"0011001100",
+		"0011001100",
+		"0001111000",
+		"0000001100",
+		"0000000110",
+		"0000000011"
+	]
 
 func _on_expression_changed(expr: StringName) -> void:
-	current_expression = expr
+	if expr == &"sleeping":
+		current_expression = &"offline"
+	else:
+		current_expression = expr
+	if current_expression == &"dead":
+		dead_timer = 0.0
 	face_canvas.queue_redraw()
 
 func _on_damage_taken(_amount: int, is_critical: bool) -> void:
@@ -643,6 +861,11 @@ func draw_unified_matrix(canvas: Control) -> void:
 	if canvas_size.x < 100.0 or canvas_size.y < 100.0:
 		return
 		
+	# Stage 1 of Boot Sequence: Draw Company Logo
+	if is_booting and boot_timer < 1.6:
+		_draw_company_logo(canvas, canvas_size)
+		return
+		
 	# Calculate full-screen matrix dimensions
 	grid_cols = maxi(10, int((canvas_size.x - 24.0) / dot_spacing))
 	grid_rows = maxi(10, int((canvas_size.y - 24.0) / dot_spacing))
@@ -656,8 +879,11 @@ func draw_unified_matrix(canvas: Control) -> void:
 	matrix_buffer.fill(0)
 	
 	# Determine palette
+	var is_dead := (current_expression == &"dead")
 	var active_color := primary_color
-	if current_expression == &"combat":
+	if is_dead:
+		active_color = Color(1.0, 0.15, 0.15, 1.0)
+	elif current_expression == &"combat":
 		active_color = combat_color
 	elif current_expression == &"offline":
 		active_color = offline_color
@@ -669,7 +895,21 @@ func draw_unified_matrix(canvas: Control) -> void:
 	var right_pat: Array = patterns.get(&"neutral_eye", [])
 	var mouth_pat: Array = patterns.get(&"neutral_mouth", [])
 	
-	if is_blinking:
+	if is_booting:
+		if boot_timer < 4.2:
+			var spin_phase := int(boot_timer * 12.0) % 4
+			left_pat = patterns["spinner_%d" % spin_phase]
+			right_pat = patterns["spinner_%d" % spin_phase]
+			mouth_pat = patterns[&"wake_slit"]
+		elif boot_timer < 4.45:
+			left_pat = patterns[&"blink_eye"]
+			right_pat = patterns[&"blink_eye"]
+			mouth_pat = patterns[&"neutral_mouth"]
+		else:
+			left_pat = patterns[&"neutral_eye"]
+			right_pat = patterns[&"neutral_eye"]
+			mouth_pat = patterns[&"neutral_mouth"]
+	elif is_blinking:
 		left_pat = patterns[&"blink_eye"]
 		right_pat = patterns[&"blink_eye"]
 	else:
@@ -704,13 +944,21 @@ func draw_unified_matrix(canvas: Control) -> void:
 	var mouth_c := center_c - 10
 	var mouth_r := center_r + 6
 	
-	# Stamp Eyes & Mouth onto the unified matrix
-	stamp_pattern(left_pat, left_eye_c, left_eye_r)
-	stamp_pattern(right_pat, right_eye_c, right_eye_r)
-	stamp_pattern(mouth_pat, mouth_c, mouth_r)
+	# Stamp Dead State Warning Graphic OR Normal Face
+	if is_dead:
+		var dead_phase := int(dead_timer / 0.85) % 2
+		if dead_phase == 0:
+			stamp_pattern(patterns[&"dead_triangle"], center_c - 12, center_r - 10)
+		else:
+			stamp_pattern(patterns[&"dead_skull"], center_c - 12, center_r - 10)
+	else:
+		# Stamp Eyes & Mouth onto the unified matrix
+		stamp_pattern(left_pat, left_eye_c, left_eye_r)
+		stamp_pattern(right_pat, right_eye_c, right_eye_r)
+		stamp_pattern(mouth_pat, mouth_c, mouth_r)
 	
 	# Stamp additional context features
-	if current_expression == &"offline":
+	if current_expression == &"offline" and not is_booting:
 		for p: Dictionary in z_particles:
 			stamp_char(String(p["char"]), int(p["col"]), int(p["row"]))
 	elif current_expression == &"combat":
@@ -738,6 +986,49 @@ func draw_unified_matrix(canvas: Control) -> void:
 				canvas.draw_circle(pos, dot_radius * 1.5, Color(active_color.r, active_color.g, active_color.b, 0.22))
 				# Core bright LED dot
 				canvas.draw_circle(pos, dot_radius, active_color)
-			else:
-				# Unlit dot
+			elif not is_dead and not is_booting:
+				# Unlit dot (suppressed during dead state and boot for pure high-contrast black)
 				canvas.draw_circle(pos, dot_radius * 0.6, unlit_color)
+
+func _draw_company_logo(canvas: Control, canvas_size: Vector2) -> void:
+	var center := canvas_size * 0.5
+	var logo_col := Color(0.2, 0.92, 1.0, 0.95) # Bright electric cyan phosphor
+	
+	# Horizontal power-on CRT beam expansion (0.0s to 0.22s)
+	if boot_timer < 0.22:
+		var beam_prog := boot_timer / 0.22
+		var beam_h := maxf(2.0, beam_prog * canvas_size.y)
+		canvas.draw_rect(Rect2(0, (canvas_size.y - beam_h) * 0.5, canvas_size.x, beam_h), Color(0.015, 0.035, 0.04, 1.0))
+		canvas.draw_line(Vector2(0, center.y), Vector2(canvas_size.x, center.y), Color(1.0, 1.0, 1.0, 1.0 - beam_prog), 2.5)
+		return
+		
+	# Dark scope background
+	canvas.draw_rect(Rect2(Vector2.ZERO, canvas_size), Color(0.012, 0.032, 0.038, 1.0))
+	
+	# 1. Outer Enclosing Circle
+	var logo_center := center + Vector2(0, -28)
+	canvas.draw_arc(logo_center, 86.0, 0.0, TAU, 64, logo_col, 2.5)
+	canvas.draw_arc(logo_center, 94.0, 0.0, TAU, 64, Color(logo_col.r, logo_col.g, logo_col.b, 0.35), 1.0)
+	
+	# 2. Three Triforce-Arranged Inner Circles
+	var sub_r: float = 27.0
+	var c_top := logo_center + Vector2(0, -38)
+	var c_bl := logo_center + Vector2(-33, 20)
+	var c_br := logo_center + Vector2(33, 20)
+	
+	canvas.draw_arc(c_top, sub_r, 0.0, TAU, 48, logo_col, 2.0)
+	canvas.draw_arc(c_bl, sub_r, 0.0, TAU, 48, logo_col, 2.0)
+	canvas.draw_arc(c_br, sub_r, 0.0, TAU, 48, logo_col, 2.0)
+	
+	# Connectors & center diode
+	canvas.draw_line(c_top, c_bl, Color(logo_col.r, logo_col.g, logo_col.b, 0.4), 1.0)
+	canvas.draw_line(c_top, c_br, Color(logo_col.r, logo_col.g, logo_col.b, 0.4), 1.0)
+	canvas.draw_line(c_bl, c_br, Color(logo_col.r, logo_col.g, logo_col.b, 0.4), 1.0)
+	canvas.draw_circle(logo_center + Vector2(0, -2), 3.5, logo_col)
+	
+	# 3. Retro Corporate BIOS Typography
+	var font := load("res://fonts/Ac437_IBM_Conv.ttf") as Font
+	if font:
+		canvas.draw_string(font, logo_center + Vector2(0, 114), "ANITRON DYNAMICS", HORIZONTAL_ALIGNMENT_CENTER, -1, 14, logo_col)
+		canvas.draw_string(font, logo_center + Vector2(0, 132), "GRIDRUNNER NEURAL BIOS v4.7.1", HORIZONTAL_ALIGNMENT_CENTER, -1, 11, Color(logo_col.r, logo_col.g, logo_col.b, 0.75))
+		canvas.draw_string(font, logo_center + Vector2(0, 148), "COPYRIGHT (C) 1984 ANITRON ALL RIGHTS RESERVED", HORIZONTAL_ALIGNMENT_CENTER, -1, 10, Color(logo_col.r, logo_col.g, logo_col.b, 0.45))

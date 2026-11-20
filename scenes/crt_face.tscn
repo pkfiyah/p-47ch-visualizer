@@ -4,8 +4,8 @@
 [ext_resource type="Shader" uid="uid://di8do3xjok6vb" path="res://shaders/crt_screen.gdshader" id="2_shader"]
 [ext_resource type="PackedScene" uid="uid://bvx40a1km3e1q" path="res://scenes/spell_datastore.tscn" id="3_spells"]
 [ext_resource type="PackedScene" uid="uid://b5r3w8xq1k2va" path="res://scenes/retro_window_frame.tscn" id="4_retro_window"]
-[ext_resource type="FontFile" uid="uid://b00g10h3r0v8" path="res://fonts/Ac437_IBM_Conv.ttf" id="5_font"]
-[ext_resource type="PackedScene" uid="uid://d3m8y7x1q4k9p" path="res://scenes/retro_target_window.tscn" id="6_retro_target"]
+[ext_resource type="FontFile" uid="uid://d282wcirv44cm" path="res://fonts/Ac437_IBM_Conv.ttf" id="5_font"]
+[ext_resource type="PackedScene" uid="uid://d3m8y7x1q4lap" path="res://scenes/retro_target_window.tscn" id="6_retro_target"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
 shader = ExtResource("2_shader")
@@ -13,7 +13,7 @@ shader_parameter/scanline_count = 540.0
 shader_parameter/scanline_intensity = 0.22
 shader_parameter/curvature = 0.0150000007125
 shader_parameter/vignette_intensity = 0.45
-shader_parameter/aberration_amount = 0.002000000095
+shader_parameter/aberration_amount = 0.0
 shader_parameter/glitch_intensity = 0.0
 shader_parameter/flicker_speed = 15.0000007125
 shader_parameter/brightness_boost = 1.150000007125

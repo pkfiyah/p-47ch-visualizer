@@ -195,6 +195,9 @@ func _on_cache_refresh_pressed() -> void:
 func _on_expression_button_pressed(expr_name: String) -> void:
 	StateManager.set_expression(StringName(expr_name), 0.0)
 
+func _on_boot_sequence_pressed() -> void:
+	StateManager.trigger_boot_sequence()
+
 func _on_toggle_terminal_pressed() -> void:
 	StateManager.toggle_terminal_mode()
 

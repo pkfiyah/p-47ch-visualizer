@@ -8,6 +8,7 @@ signal healed(amount: int)
 signal spell_slot_changed(level: int, current: int, max_slots: int)
 signal condition_toggled(condition_name: StringName, active: bool)
 signal expression_changed(expression_name: StringName)
+signal boot_sequence_started()
 signal terminal_mode_changed(enabled: bool)
 signal terminal_log_added(message: String)
 signal terminal_cleared()
@@ -164,8 +165,8 @@ func apply_damage(amount: int) -> void:
 	
 	# Automatic reactive facial expression
 	if current_hp == 0:
-		set_expression(&"offline", 0.0)
-		add_terminal_log("CRITICAL ERROR: SYSTEM UNRESPONSIVE (0 HP)")
+		set_expression(&"dead", 0.0)
+		add_terminal_log("CRITICAL ERROR: SYSTEM UNRESPONSIVE (0 HP) // LIFE SUPPORT ENGAGED")
 	elif is_critical:
 		set_expression(&"glitch", 2.0)
 		add_terminal_log("WARNING: MAJOR INTEGRITY BREACH -%d HP" % amount)
@@ -343,22 +344,36 @@ func set_expression(expr: StringName, temporary_duration: float = 0.0) -> void:
 	if _temp_expression_timer:
 		_temp_expression_timer = null
 		
+	var target_expr := expr
+	if target_expr == &"sleeping":
+		target_expr = &"offline"
+		
+	var prev_expr := _baseline_expression
+	
+	# Detect wake up / boot sequence from dead or sleeping
+	if target_expr == &"neutral" and (prev_expr == &"dead" or prev_expr == &"offline"):
+		boot_sequence_started.emit()
+		
 	var display_info: Dictionary = state.get("display", {})
-	display_info["expression"] = String(expr)
+	display_info["expression"] = String(target_expr)
 	state["display"] = display_info
-	expression_changed.emit(expr)
+	expression_changed.emit(target_expr)
 	
 	if temporary_duration > 0.0:
 		_temp_expression_timer = get_tree().create_timer(temporary_duration)
 		_temp_expression_timer.timeout.connect(func() -> void:
 			if state.get("vitals", {}).get("current_hp", 1) == 0:
-				set_expression(&"offline", 0.0)
+				set_expression(&"dead", 0.0)
 			else:
 				set_expression(_baseline_expression, 0.0)
 		)
 	else:
-		_baseline_expression = expr
+		_baseline_expression = target_expr
 		save_state()
+
+func trigger_boot_sequence() -> void:
+	boot_sequence_started.emit()
+	set_expression(&"neutral", 0.0)
 
 func toggle_terminal_mode() -> void:
 	var display_info: Dictionary = state.get("display", {})

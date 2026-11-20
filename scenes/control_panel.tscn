@@ -392,7 +392,19 @@ text = "Glitch"
 [node name="OfflineBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Offline"
+text = "Offline / Sleep"
+
+[node name="DeadBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.35, 0.35, 1)
+text = "Dead (0 HP)"
+
+[node name="BootSeqBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.3, 0.9, 1, 1)
+text = "Boot Seq"
 
 [node name="ToggleTerminalBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/ExpressionSection"]
 layout_mode = 2
@@ -503,6 +515,8 @@ text = "Hotfix: 5/5"
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid/CombatBtn" to="." method="_on_expression_button_pressed" binds= ["combat"]]
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid/GlitchBtn" to="." method="_on_expression_button_pressed" binds= ["glitch"]]
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid/OfflineBtn" to="." method="_on_expression_button_pressed" binds= ["offline"]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid/DeadBtn" to="." method="_on_expression_button_pressed" binds= ["dead"]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ExprGrid/BootSeqBtn" to="." method="_on_boot_sequence_pressed"]
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/ExpressionSection/ToggleTerminalBtn" to="." method="_on_toggle_terminal_pressed"]
 [connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/ConditionsSection/CondMageArmor" to="." method="_on_condition_checkbox_toggled" binds= ["mage_armor"]]
 [connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/ConditionsSection/CondConcentrating" to="." method="_on_condition_checkbox_toggled" binds= ["concentrating"]]
