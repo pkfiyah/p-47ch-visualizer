@@ -333,6 +333,12 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Dismiss Buff"
 
+[node name="TestCastFxBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/CastActionsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.4, 0.85, 1)
+text = "★ Test Cast FX"
+
 [node name="ConcHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/HyperpadSection"]
 layout_mode = 2
 theme_override_constants/separation = 6
@@ -538,4 +544,5 @@ text = "Hotfix: 5/5"
 [connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/HotfixPanel/HotfixMargin/HotfixVBox/HotfixControlsVBox/RefactorHBox/RefactorCheck" to="." method="_on_refactor_check_toggled"]
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/CastActionsHBox/CastSpellBtn" to="." method="_on_cast_spell_pressed"]
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/CastActionsHBox/DismissBuffBtn" to="." method="_on_dismiss_buff_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/CastActionsHBox/TestCastFxBtn" to="." method="_on_test_cast_fx_pressed"]
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ConcHBox/BreakConcBtn" to="." method="_on_break_conc_pressed"]

@@ -8,6 +8,8 @@ uniform float curvature : hint_range(0.0, 0.15) = 0.025;
 uniform float vignette_intensity : hint_range(0.0, 2.0) = 0.45;
 uniform float aberration_amount : hint_range(0.0, 0.02) = 0.0025;
 uniform float glitch_intensity : hint_range(0.0, 1.0) = 0.0;
+uniform float cast_fx_intensity : hint_range(0.0, 1.0) = 0.0;
+uniform float rainbow_cycle_speed : hint_range(0.0, 20.0) = 4.5;
 uniform float flicker_speed : hint_range(0.0, 60.0) = 15.0;
 uniform float brightness_boost : hint_range(1.0, 2.0) = 1.15;
 
@@ -37,12 +39,27 @@ void fragment() {
 			}
 		}
 		
-		// Chromatic Aberration
-		float ca = aberration_amount + (glitch_intensity * 0.008);
-		float r = texture(screen_texture, curved_uv + vec2(ca, 0.0)).r;
+		// Chromatic Aberration (expanded during cast pulse)
+		float ca = aberration_amount + (glitch_intensity * 0.008) + (cast_fx_intensity * 0.016);
+		vec2 ca_offset = vec2(ca, ca * 0.45);
+		float r = texture(screen_texture, curved_uv + ca_offset).r;
 		float g = texture(screen_texture, curved_uv).g;
-		float b = texture(screen_texture, curved_uv - vec2(ca, 0.0)).b;
+		float b = texture(screen_texture, curved_uv - ca_offset).b;
 		vec3 color = vec3(r, g, b);
+		
+		// Psychedelic Outrun Rainbow Gradient Wash
+		if (cast_fx_intensity > 0.001) {
+			// Diagonal travelling Outrun rainbow wave
+			float hue = fract((curved_uv.x * 0.75 + curved_uv.y * 0.5) + TIME * rainbow_cycle_speed * 0.3);
+			vec3 rainbow = 0.5 + 0.5 * cos(6.28318 * (hue + vec3(0.0, 0.33, 0.67)));
+			// Color tint towards neon magenta/cyan/yellow
+			vec3 outrun_tint = mix(color, color * rainbow * 1.9 + rainbow * 0.22, cast_fx_intensity * 0.8);
+			color = mix(color, outrun_tint, cast_fx_intensity);
+			
+			// VHS horizontal tracking pulse
+			float vhs_line = sin(curved_uv.y * 36.0 - TIME * 14.0);
+			color += vec3(0.09, 0.02, 0.12) * vhs_line * cast_fx_intensity;
+		}
 		
 		// Scanlines
 		float scanline = sin(curved_uv.y * scanline_count * 3.14159265);

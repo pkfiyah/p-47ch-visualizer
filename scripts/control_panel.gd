@@ -380,6 +380,9 @@ func _on_cast_spell_pressed() -> void:
 	StateManager.cast_spell(sp_id, cast_lvl, hotfix_params)
 	_update_casting_ui_for_spell(sp_id)
 
+func _on_test_cast_fx_pressed() -> void:
+	StateManager.test_cast_fx()
+
 func _on_dismiss_buff_pressed() -> void:
 	var sp_id := _get_selected_spell_id()
 	if sp_id == "mage_armour":

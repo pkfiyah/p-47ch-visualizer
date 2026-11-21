@@ -16,6 +16,7 @@ signal screen_mode_changed(mode: StringName)
 signal spell_selected(spell_id: String)
 signal spell_cast_requested(spell_id: String, level: int)
 signal spell_cast_executed(cast_event: Dictionary)
+signal cast_fx_requested()
 signal concentration_changed(active: bool, spell_name: String)
 signal resources_changed(resource_name: StringName, current: Variant, max_val: Variant)
 signal state_reloaded()
@@ -374,6 +375,22 @@ func set_expression(expr: StringName, temporary_duration: float = 0.0) -> void:
 func trigger_boot_sequence() -> void:
 	boot_sequence_started.emit()
 	set_expression(&"neutral", 0.0)
+
+func test_cast_fx() -> void:
+	cast_fx_requested.emit()
+	var test_event := {
+		"spell_id": "debug",
+		"spell_name": "PSYCHEDELIC_WARP",
+		"level": 1,
+		"is_upcast": false,
+		"damage": null,
+		"area": {"shape": "cube", "size_ft": 20, "origin": "point"},
+		"target": "All visible targets",
+		"range": "60ft",
+		"school": "Evocation"
+	}
+	spell_cast_executed.emit(test_event)
+	add_terminal_log(">> SPELL RUNTIME INITIATED // PSYCHEDELIC OUTRUN VECTOR ENGAGED")
 
 func toggle_terminal_mode() -> void:
 	var display_info: Dictionary = state.get("display", {})

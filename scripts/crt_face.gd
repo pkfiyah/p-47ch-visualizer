@@ -75,6 +75,27 @@ const BOOT_LOGS: Array[String] = [
 	"ALL SUBSYSTEMS VERIFIED. READY FOR RUNTIME."
 ]
 
+# Psychedelic Outrun Spell-Casting FX
+var cast_fx_intensity: float = 0.0
+var cast_anim_timer: float = 99.0
+const CAST_ANIM_DURATION: float = 1.5
+var starfall_particles: Array[Dictionary] = []
+
+## FX mode flags — set per-cast before triggering animation
+## "combined"  = Starfall (A) + Mandalas/Wave (C) together — maximum drama
+## "starfall"  = Option A only (diagonal neon streaks)
+## "mandalas"  = Option C only (eye rings + prismatic wave)
+var _cast_fx_mode: StringName = &"combined"
+## 0.0 → 1.0 scale applied to cast_fx_intensity on trigger (cantrip = 0.6)
+var _cast_fx_scale: float = 1.0
+
+const OUTRUN_PALETTE: Array[Color] = [
+	Color(1.0, 0.05, 0.55, 1.0), # Hot Pink / Magenta (#FF007F)
+	Color(0.62, 0.12, 1.0, 1.0), # Electric Violet (#9D00FF)
+	Color(0.0, 0.94, 1.0, 1.0),  # Bright Neon Cyan (#00F0FF)
+	Color(1.0, 0.88, 0.1, 1.0)   # Laser Yellow (#FFE600)
+]
+
 # NOTE: HP / badge display is owned by VitalsPanel (stream_view.tscn).
 # CrtFace only manages its own face-canvas visibility and CRT effects.
 
@@ -112,6 +133,7 @@ func _ready() -> void:
 		StateManager.hp_changed.connect(_on_hp_changed)
 		StateManager.condition_toggled.connect(_on_condition_toggled)
 		StateManager.spell_cast_executed.connect(_on_spell_cast_executed)
+		StateManager.cast_fx_requested.connect(_on_cast_fx_test_requested)
 		StateManager.state_reloaded.connect(_refresh_hud_state)
 		
 		if retro_radar_window:
@@ -149,10 +171,26 @@ func _process(delta: float) -> void:
 		active_glitch = maxf(active_glitch, 0.45)
 		
 	if crt_shader_overlay and crt_shader_overlay.material is ShaderMaterial:
-		(crt_shader_overlay.material as ShaderMaterial).set_shader_parameter("glitch_intensity", active_glitch)
+		var sm := crt_shader_overlay.material as ShaderMaterial
+		sm.set_shader_parameter("glitch_intensity", active_glitch)
+		# Shader rainbow wash: full for combined/mandalas, muted for starfall-only
+		# (starfall mode carries all colour in the neon streaks — no screen wash needed)
+		var shader_cast_intensity: float = cast_fx_intensity
+		if _cast_fx_mode == &"starfall":
+			shader_cast_intensity *= 0.25
+		sm.set_shader_parameter("cast_fx_intensity", shader_cast_intensity)
 		
 	if glitch_intensity > 0.0:
 		glitch_intensity = maxf(0.0, glitch_intensity - delta * 1.5)
+		face_canvas.queue_redraw()
+		
+	if cast_anim_timer < CAST_ANIM_DURATION:
+		cast_anim_timer += delta
+		var bounds := size if size.x > 100.0 else Vector2(800.0, 600.0)
+		for p: Dictionary in starfall_particles:
+			p["pos"] = Vector2(p["pos"]) + Vector2(p["vel"]) * delta
+			if p["pos"].y > bounds.y + 60.0 or p["pos"].x > bounds.x + 60.0:
+				p["pos"] = Vector2(randf_range(-80.0, bounds.x * 0.7), randf_range(-70.0, 0.0))
 		face_canvas.queue_redraw()
 		
 	if is_booting:
@@ -222,6 +260,96 @@ func _process_boot_sequence(delta: float) -> void:
 	face_canvas.visible = true
 	StateManager.add_terminal_log(">> SYSTEM INITIALIZATION COMPLETE. ONLINE.")
 	face_canvas.queue_redraw()
+
+func trigger_cast_psychedelic_fx() -> void:
+	cast_fx_intensity = _cast_fx_scale
+	cast_anim_timer = 0.0
+	glitch_intensity = maxf(glitch_intensity, 0.45 * _cast_fx_scale)
+	if _cast_fx_mode == &"combined" or _cast_fx_mode == &"starfall":
+		_spawn_starfall_burst()
+	
+	var tw := create_tween()
+	tw.tween_property(self, "cast_fx_intensity", 0.0, CAST_ANIM_DURATION).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	face_canvas.queue_redraw()
+
+## Classify and store the FX mode from a cast_event before triggering.
+## Called by _on_spell_cast_executed so animation matches the spell type.
+func _apply_cast_fx_from_event(cast_event: Dictionary) -> void:
+	var archetype: String = str(cast_event.get("archetype", "utility_diagnostic")).strip_edges()
+	var cast_level: int = int(cast_event.get("cast_level", cast_event.get("level", 0)))
+	var base_level: int = int(cast_event.get("base_level", cast_level))
+	var is_upcast: bool = cast_level > base_level and cast_level > 0
+
+	# Upcast: always full combined — maximum power surge
+	if is_upcast:
+		_cast_fx_mode = &"combined"
+		_cast_fx_scale = 1.0
+	else:
+		match archetype:
+			"area_damage":
+				# AoE blast → Starfall rain sweeping across screen
+				_cast_fx_mode = &"starfall"
+				_cast_fx_scale = 1.0
+			"direct_damage":
+				# Focused beam → Eye mandala radial burst
+				_cast_fx_mode = &"mandalas"
+				_cast_fx_scale = 1.0
+			"control_debuff":
+				# Locking down / trapping → concentric trap rings
+				_cast_fx_mode = &"mandalas"
+				_cast_fx_scale = 0.9
+			"reaction_defense":
+				# Reactive intercept → fast diagonal streaks
+				_cast_fx_mode = &"starfall"
+				_cast_fx_scale = 0.85
+			"passive_buff":
+				# Internal system boost → soft mandala glow, no streaks
+				_cast_fx_mode = &"mandalas"
+				_cast_fx_scale = 0.7
+			"utility_diagnostic", _:
+				# Cantrip-tier / utility → brief scanner starfall
+				_cast_fx_mode = &"starfall"
+				_cast_fx_scale = 0.6
+
+	# Cantrip override: always subtle regardless of archetype
+	if cast_level == 0:
+		_cast_fx_scale = minf(_cast_fx_scale, 0.6)
+
+	# Terminal feedback so you can see which mode was selected
+	var mode_label: String = str(_cast_fx_mode).to_upper()
+	var cantrip_tag: String = " [CANTRIP]" if cast_level == 0 else ""
+	var upcast_tag: String = " [UPCAST LVL %d]" % cast_level if is_upcast else ""
+	StateManager.add_terminal_log(
+		"VFX_ENGINE // CAST-FX MAPPED TO [%s]%s%s // INTENSITY %.0f%%" % [
+			mode_label, cantrip_tag, upcast_tag, _cast_fx_scale * 100.0
+		]
+	)
+	trigger_cast_psychedelic_fx()
+
+## Called by the "★ Test Cast FX" Control Panel button via cast_fx_requested signal.
+## Always fires the full combined effect so the test button is always maximally impressive.
+func _on_cast_fx_test_requested() -> void:
+	_cast_fx_mode = &"combined"
+	_cast_fx_scale = 1.0
+	trigger_cast_psychedelic_fx()
+
+func _spawn_starfall_burst() -> void:
+	starfall_particles.clear()
+	var bounds := size if size.x > 100.0 else Vector2(800.0, 600.0)
+	var count := 32
+	for i in range(count):
+		var p_color := OUTRUN_PALETTE[i % OUTRUN_PALETTE.size()]
+		var angle_rad := deg_to_rad(randf_range(30.0, 55.0))
+		var speed := randf_range(550.0, 950.0)
+		var vel := Vector2(cos(angle_rad), sin(angle_rad)) * speed
+		starfall_particles.append({
+			"pos": Vector2(randf_range(-100.0, bounds.x), randf_range(-150.0, bounds.y * 0.5)),
+			"vel": vel,
+			"len": randf_range(40.0, 90.0),
+			"width": randf_range(1.5, 2.5),
+			"color": p_color,
+			"alpha": randf_range(0.75, 1.0)
+		})
 
 func _process_face_animations(delta: float) -> void:
 	var needs_redraw := false
@@ -625,6 +753,8 @@ func _on_screen_mode_changed(mode: StringName) -> void:
 		_scroll_terminal_to_bottom()
 
 func _on_spell_cast_executed(cast_event: Dictionary) -> void:
+	# Smart-mapped FX: classify archetype/level then trigger the right animation
+	_apply_cast_fx_from_event(cast_event)
 	var area_info: Variant = cast_event.get("area")
 	var target_str := str(cast_event.get("target", "")).strip_edges()
 	var range_str := str(cast_event.get("range", "30ft")).strip_edges()
@@ -982,13 +1112,52 @@ func draw_unified_matrix(canvas: Control) -> void:
 			var pos := Vector2(px, py)
 			
 			if matrix_buffer[row_offset + c] == 1:
+				var dot_col := active_color
+				# Rainbow matrix ripple: only for combined or mandalas mode
+				# (starfall-only keeps normal phosphor colour — the streaks carry the colour)
+				if cast_fx_intensity > 0.001 and (_cast_fx_mode == &"combined" or _cast_fx_mode == &"mandalas"):
+					var hue := fmod(float(c) * 0.035 + float(r) * 0.02 + cast_anim_timer * 2.8, 1.0)
+					var rainbow_c := Color.from_hsv(hue, 0.9, 1.0)
+					dot_col = active_color.lerp(rainbow_c, cast_fx_intensity)
+					
 				# Outer phosphor glow
-				canvas.draw_circle(pos, dot_radius * 1.5, Color(active_color.r, active_color.g, active_color.b, 0.22))
+				canvas.draw_circle(pos, dot_radius * 1.5, Color(dot_col.r, dot_col.g, dot_col.b, 0.25))
 				# Core bright LED dot
-				canvas.draw_circle(pos, dot_radius, active_color)
+				canvas.draw_circle(pos, dot_radius, dot_col)
 			elif not is_dead and not is_booting:
 				# Unlit dot (suppressed during dead state and boot for pure high-contrast black)
 				canvas.draw_circle(pos, dot_radius * 0.6, unlit_color)
+				
+	# Eye Mandalas / Arcane Halos during spell cast (Option C)
+	var _show_mandalas: bool = (_cast_fx_mode == &"combined" or _cast_fx_mode == &"mandalas")
+	if cast_fx_intensity > 0.001 and not is_dead and not is_booting and _show_mandalas:
+		var left_eye_center := Vector2(start_x + float(left_eye_c + 5) * dot_spacing, start_y + float(left_eye_r + 5) * dot_spacing)
+		var right_eye_center := Vector2(start_x + float(right_eye_c + 5) * dot_spacing, start_y + float(right_eye_r + 5) * dot_spacing)
+		
+		for ring_idx in range(3):
+			var ring_prog := fmod(cast_anim_timer * 2.2 + float(ring_idx) * 0.33, 1.0)
+			var ring_r := 10.0 + ring_prog * 50.0
+			var ring_alpha := (1.0 - ring_prog) * cast_fx_intensity * 0.85
+			var ring_col := OUTRUN_PALETTE[ring_idx % OUTRUN_PALETTE.size()]
+			ring_col.a = ring_alpha
+			canvas.draw_arc(left_eye_center, ring_r, 0.0, TAU, 32, ring_col, 1.8)
+			canvas.draw_arc(right_eye_center, ring_r, 0.0, TAU, 32, ring_col, 1.8)
+			
+	# Neon Starfall Streaks across full screen (Option A)
+	var _show_starfall: bool = (_cast_fx_mode == &"combined" or _cast_fx_mode == &"starfall")
+	if cast_fx_intensity > 0.001 and not is_booting and _show_starfall:
+		var star_fade := clampf(cast_fx_intensity, 0.0, 1.0)
+		for p: Dictionary in starfall_particles:
+			var p_pos: Vector2 = p["pos"]
+			var p_vel: Vector2 = p["vel"]
+			var p_dir := p_vel.normalized()
+			var p_len: float = p["len"]
+			var p_col: Color = p["color"]
+			p_col.a = float(p["alpha"]) * star_fade
+			
+			var tail_pos := p_pos - p_dir * p_len
+			canvas.draw_line(p_pos, tail_pos, p_col, float(p["width"]))
+			canvas.draw_circle(p_pos, 2.0, Color(1.0, 1.0, 1.0, star_fade))
 
 func _draw_company_logo(canvas: Control, canvas_size: Vector2) -> void:
 	var center := canvas_size * 0.5
