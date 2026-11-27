@@ -412,6 +412,7 @@ func test_cast_fx() -> void:
 	var test_event := {
 		"spell_id": "debug",
 		"spell_name": "PSYCHEDELIC_WARP",
+		"is_test_fx": true,
 		"level": 1,
 		"is_upcast": false,
 		"damage": null,

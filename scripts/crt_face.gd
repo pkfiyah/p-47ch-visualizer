@@ -75,19 +75,28 @@ const BOOT_LOGS: Array[String] = [
 	"ALL SUBSYSTEMS VERIFIED. READY FOR RUNTIME."
 ]
 
-# Psychedelic Outrun Spell-Casting FX
+# Psychedelic Outrun / Earthbound Dot-Matrix Spell-Casting FX
 var cast_fx_intensity: float = 0.0
 var cast_anim_timer: float = 99.0
-const CAST_ANIM_DURATION: float = 1.5
-var starfall_particles: Array[Dictionary] = []
+const CAST_ANIM_DURATION: float = 1.65
+var fx_color_buffer: PackedColorArray = PackedColorArray()
+var matrix_stars: Array[Dictionary] = []
 
-## FX mode flags — set per-cast before triggering animation
-## "combined"  = Starfall (A) + Mandalas/Wave (C) together — maximum drama
-## "starfall"  = Option A only (diagonal neon streaks)
-## "mandalas"  = Option C only (eye rings + prismatic wave)
-var _cast_fx_mode: StringName = &"combined"
-## 0.0 → 1.0 scale applied to cast_fx_intensity on trigger (cantrip = 0.6)
+const MATRIX_FX_MODES: Array[StringName] = [
+	&"starstorm",
+	&"diamond_burst",
+	&"eye_ripple",
+	&"plasma_ribbons",
+	&"kaleidoscope",
+	&"scan_cascade"
+]
+
+## Primary & optional secondary (for upcasts) dot-matrix FX modes
+var _cast_fx_mode: StringName = &"starstorm"
+var _cast_fx_secondary: StringName = &""
 var _cast_fx_scale: float = 1.0
+var _test_fx_cycle_idx: int = 0
+var _cast_fx_tween: Tween = null
 
 const OUTRUN_PALETTE: Array[Color] = [
 	Color(1.0, 0.05, 0.55, 1.0), # Hot Pink / Magenta (#FF007F)
@@ -176,12 +185,7 @@ func _process(delta: float) -> void:
 	if crt_shader_overlay and crt_shader_overlay.material is ShaderMaterial:
 		var sm := crt_shader_overlay.material as ShaderMaterial
 		sm.set_shader_parameter("glitch_intensity", active_glitch)
-		# Shader rainbow wash: full for combined/mandalas, muted for starfall-only
-		# (starfall mode carries all colour in the neon streaks — no screen wash needed)
-		var shader_cast_intensity: float = cast_fx_intensity
-		if _cast_fx_mode == &"starfall":
-			shader_cast_intensity *= 0.25
-		sm.set_shader_parameter("cast_fx_intensity", shader_cast_intensity)
+		sm.set_shader_parameter("cast_fx_intensity", cast_fx_intensity)
 		
 	if glitch_intensity > 0.0:
 		glitch_intensity = maxf(0.0, glitch_intensity - delta * 1.5)
@@ -189,11 +193,14 @@ func _process(delta: float) -> void:
 		
 	if cast_anim_timer < CAST_ANIM_DURATION:
 		cast_anim_timer += delta
-		var bounds := size if size.x > 100.0 else Vector2(800.0, 600.0)
-		for p: Dictionary in starfall_particles:
-			p["pos"] = Vector2(p["pos"]) + Vector2(p["vel"]) * delta
-			if p["pos"].y > bounds.y + 60.0 or p["pos"].x > bounds.x + 60.0:
-				p["pos"] = Vector2(randf_range(-80.0, bounds.x * 0.7), randf_range(-70.0, 0.0))
+		var cols_bound: float = float(maxi(grid_cols, 40))
+		var rows_bound: float = float(maxi(grid_rows, 28))
+		for s: Dictionary in matrix_stars:
+			s["c"] = float(s["c"]) + float(s["vc"]) * delta
+			s["r"] = float(s["r"]) + float(s["vr"]) * delta
+			if float(s["c"]) > cols_bound + 4.0 or float(s["r"]) > rows_bound + 4.0:
+				s["c"] = randf_range(-6.0, cols_bound * 0.7)
+				s["r"] = randf_range(-6.0, 2.0)
 		face_canvas.queue_redraw()
 		
 	if is_booting:
@@ -268,90 +275,95 @@ func trigger_cast_psychedelic_fx() -> void:
 	cast_fx_intensity = _cast_fx_scale
 	cast_anim_timer = 0.0
 	glitch_intensity = maxf(glitch_intensity, 0.45 * _cast_fx_scale)
-	if _cast_fx_mode == &"combined" or _cast_fx_mode == &"starfall":
-		_spawn_starfall_burst()
+	if _cast_fx_mode == &"starstorm" or _cast_fx_secondary == &"starstorm":
+		_spawn_matrix_starstorm()
 	
-	var tw := create_tween()
-	tw.tween_property(self, "cast_fx_intensity", 0.0, CAST_ANIM_DURATION).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	if _cast_fx_tween and _cast_fx_tween.is_valid():
+		_cast_fx_tween.kill()
+	_cast_fx_tween = create_tween()
+	_cast_fx_tween.tween_property(self, "cast_fx_intensity", 0.0, CAST_ANIM_DURATION).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	face_canvas.queue_redraw()
 
-## Classify and store the FX mode from a cast_event before triggering.
-## Called by _on_spell_cast_executed so animation matches the spell type.
+## Classify and pick a dot-matrix Earthbound/PSI FX mode from a cast_event.
 func _apply_cast_fx_from_event(cast_event: Dictionary) -> void:
 	var archetype: String = str(cast_event.get("archetype", "utility_diagnostic")).strip_edges()
 	var cast_level: int = int(cast_event.get("cast_level", cast_event.get("level", 0)))
 	var base_level: int = int(cast_event.get("base_level", cast_level))
 	var is_upcast: bool = cast_level > base_level and cast_level > 0
 
-	# Upcast: always full combined — maximum power surge
-	if is_upcast:
-		_cast_fx_mode = &"combined"
-		_cast_fx_scale = 1.0
-	else:
-		match archetype:
-			"area_damage":
-				# AoE blast → Starfall rain sweeping across screen
-				_cast_fx_mode = &"starfall"
-				_cast_fx_scale = 1.0
-			"direct_damage":
-				# Focused beam → Eye mandala radial burst
-				_cast_fx_mode = &"mandalas"
-				_cast_fx_scale = 1.0
-			"control_debuff":
-				# Locking down / trapping → concentric trap rings
-				_cast_fx_mode = &"mandalas"
-				_cast_fx_scale = 0.9
-			"reaction_defense":
-				# Reactive intercept → fast diagonal streaks
-				_cast_fx_mode = &"starfall"
-				_cast_fx_scale = 0.85
-			"passive_buff":
-				# Internal system boost → soft mandala glow, no streaks
-				_cast_fx_mode = &"mandalas"
-				_cast_fx_scale = 0.7
-			"utility_diagnostic", _:
-				# Cantrip-tier / utility → brief scanner starfall
-				_cast_fx_mode = &"starfall"
-				_cast_fx_scale = 0.6
+	var pool: Array[StringName] = []
+	match archetype:
+		"area_damage":
+			pool = [&"starstorm", &"diamond_burst", &"plasma_ribbons"]
+			_cast_fx_scale = 1.0
+		"direct_damage":
+			pool = [&"eye_ripple", &"kaleidoscope", &"starstorm"]
+			_cast_fx_scale = 1.0
+		"control_debuff":
+			pool = [&"eye_ripple", &"kaleidoscope", &"diamond_burst"]
+			_cast_fx_scale = 0.9
+		"reaction_defense":
+			pool = [&"diamond_burst", &"scan_cascade", &"starstorm"]
+			_cast_fx_scale = 0.85
+		"passive_buff":
+			pool = [&"eye_ripple", &"plasma_ribbons"]
+			_cast_fx_scale = 0.75
+		"utility_diagnostic", _:
+			pool = [&"scan_cascade", &"eye_ripple", &"starstorm"]
+			_cast_fx_scale = 0.65
 
-	# Cantrip override: always subtle regardless of archetype
-	if cast_level == 0:
+	_cast_fx_mode = pool[randi() % pool.size()]
+	_cast_fx_secondary = &""
+
+	if is_upcast:
+		_cast_fx_scale = 1.0
+		# Layer a second complementary dot-matrix effect on upcasts
+		var sec_pool: Array[StringName] = []
+		for m in MATRIX_FX_MODES:
+			if m != _cast_fx_mode:
+				sec_pool.append(m)
+		_cast_fx_secondary = sec_pool[randi() % sec_pool.size()]
+	elif cast_level == 0:
 		_cast_fx_scale = minf(_cast_fx_scale, 0.6)
 
-	# Terminal feedback so you can see which mode was selected
 	var mode_label: String = str(_cast_fx_mode).to_upper()
+	if _cast_fx_secondary != &"":
+		mode_label += " + " + str(_cast_fx_secondary).to_upper()
 	var cantrip_tag: String = " [CANTRIP]" if cast_level == 0 else ""
 	var upcast_tag: String = " [UPCAST LVL %d]" % cast_level if is_upcast else ""
 	StateManager.add_terminal_log(
-		"VFX_ENGINE // CAST-FX MAPPED TO [%s]%s%s // INTENSITY %.0f%%" % [
+		"VFX_ENGINE // MATRIX_FX [%s]%s%s // INTENSITY %.0f%%" % [
 			mode_label, cantrip_tag, upcast_tag, _cast_fx_scale * 100.0
 		]
 	)
 	trigger_cast_psychedelic_fx()
 
 ## Called by the "★ Test Cast FX" Control Panel button via cast_fx_requested signal.
-## Always fires the full combined effect so the test button is always maximally impressive.
+## Cycles through all 6 dot-matrix Earthbound-style animations so each click previews the next.
 func _on_cast_fx_test_requested() -> void:
-	_cast_fx_mode = &"combined"
+	_cast_fx_mode = MATRIX_FX_MODES[_test_fx_cycle_idx % MATRIX_FX_MODES.size()]
+	_test_fx_cycle_idx = (_test_fx_cycle_idx + 1) % MATRIX_FX_MODES.size()
+	_cast_fx_secondary = &""
 	_cast_fx_scale = 1.0
+	StateManager.add_terminal_log("VFX_ENGINE // PREVIEW MATRIX_FX [%s]" % str(_cast_fx_mode).to_upper())
 	trigger_cast_psychedelic_fx()
 
-func _spawn_starfall_burst() -> void:
-	starfall_particles.clear()
-	var bounds := size if size.x > 100.0 else Vector2(800.0, 600.0)
-	var count := 32
+func _spawn_matrix_starstorm() -> void:
+	matrix_stars.clear()
+	var cols_bound: float = float(maxi(grid_cols, 40))
+	var rows_bound: float = float(maxi(grid_rows, 28))
+	var count: int = 18
 	for i in range(count):
-		var p_color := OUTRUN_PALETTE[i % OUTRUN_PALETTE.size()]
-		var angle_rad := deg_to_rad(randf_range(30.0, 55.0))
-		var speed := randf_range(550.0, 950.0)
-		var vel := Vector2(cos(angle_rad), sin(angle_rad)) * speed
-		starfall_particles.append({
-			"pos": Vector2(randf_range(-100.0, bounds.x), randf_range(-150.0, bounds.y * 0.5)),
-			"vel": vel,
-			"len": randf_range(40.0, 90.0),
-			"width": randf_range(1.5, 2.5),
-			"color": p_color,
-			"alpha": randf_range(0.75, 1.0)
+		var p_color: Color = OUTRUN_PALETTE[i % OUTRUN_PALETTE.size()]
+		var speed_scale: float = randf_range(26.0, 44.0)
+		var angle_rad: float = deg_to_rad(randf_range(28.0, 52.0))
+		matrix_stars.append({
+			"c": randf_range(-4.0, cols_bound),
+			"r": randf_range(-6.0, rows_bound * 0.55),
+			"vc": cos(angle_rad) * speed_scale,
+			"vr": sin(angle_rad) * speed_scale,
+			"trail": randi_range(4, 6),
+			"color": p_color
 		})
 
 func _process_face_animations(delta: float) -> void:
@@ -756,8 +768,9 @@ func _on_screen_mode_changed(mode: StringName) -> void:
 		_scroll_terminal_to_bottom()
 
 func _on_spell_cast_executed(cast_event: Dictionary) -> void:
-	# Smart-mapped FX: classify archetype/level then trigger the right animation
-	_apply_cast_fx_from_event(cast_event)
+	# Skip FX re-roll for test_cast_fx() so _on_cast_fx_test_requested() keeps its exact cycle
+	if not bool(cast_event.get("is_test_fx", false)):
+		_apply_cast_fx_from_event(cast_event)
 	var area_info: Variant = cast_event.get("area")
 	var target_str := str(cast_event.get("target", "")).strip_edges()
 	var range_str := str(cast_event.get("range", "30ft")).strip_edges()
@@ -1031,11 +1044,14 @@ func draw_unified_matrix(canvas: Control) -> void:
 	var start_x: float = (canvas_size.x - float(grid_cols - 1) * dot_spacing) * 0.5
 	var start_y: float = (canvas_size.y - float(grid_rows - 1) * dot_spacing) * 0.5
 	
-	# Prepare buffer
+	# Prepare buffers
 	var total_pixels := grid_cols * grid_rows
 	if matrix_buffer.size() != total_pixels:
 		matrix_buffer.resize(total_pixels)
 	matrix_buffer.fill(0)
+	if fx_color_buffer.size() != total_pixels:
+		fx_color_buffer.resize(total_pixels)
+	fx_color_buffer.fill(Color(0.0, 0.0, 0.0, 0.0))
 	
 	# Determine palette
 	var is_dead := (current_expression == &"dead")
@@ -1132,6 +1148,12 @@ func draw_unified_matrix(canvas: Control) -> void:
 			if randf() < glitch_chance:
 				matrix_buffer[idx] = 1 if matrix_buffer[idx] == 0 else 0
 				
+	# Stamp Dot-Matrix Spell FX into fx_color_buffer (all quantized to LED grid)
+	if cast_fx_intensity > 0.001 and not is_booting and not is_dead:
+		_stamp_matrix_fx(_cast_fx_mode, left_eye_c, left_eye_r, right_eye_c, right_eye_r, center_c, center_r)
+		if _cast_fx_secondary != &"":
+			_stamp_matrix_fx(_cast_fx_secondary, left_eye_c, left_eye_r, right_eye_c, right_eye_r, center_c, center_r)
+				
 	# Single-pass render of the entire physical matrix
 	for r: int in range(grid_rows):
 		var row_offset := r * grid_cols
@@ -1139,54 +1161,155 @@ func draw_unified_matrix(canvas: Control) -> void:
 		for c: int in range(grid_cols):
 			var px := start_x + float(c) * dot_spacing
 			var pos := Vector2(px, py)
+			var idx: int = row_offset + c
+			var fx_col: Color = fx_color_buffer[idx]
 			
-			if matrix_buffer[row_offset + c] == 1:
+			if matrix_buffer[idx] == 1:
 				var dot_col := active_color
-				# Rainbow matrix ripple: only for combined or mandalas mode
-				# (starfall-only keeps normal phosphor colour — the streaks carry the colour)
-				if cast_fx_intensity > 0.001 and (_cast_fx_mode == &"combined" or _cast_fx_mode == &"mandalas"):
+				if cast_fx_intensity > 0.001:
 					var hue := fmod(float(c) * 0.035 + float(r) * 0.02 + cast_anim_timer * 2.8, 1.0)
 					var rainbow_c := Color.from_hsv(hue, 0.9, 1.0)
-					dot_col = active_color.lerp(rainbow_c, cast_fx_intensity)
+					dot_col = active_color.lerp(rainbow_c, cast_fx_intensity * 0.75)
+					if fx_col.a > 0.01:
+						dot_col = dot_col.lerp(Color(fx_col.r, fx_col.g, fx_col.b, 1.0), clampf(fx_col.a * 0.65, 0.0, 1.0))
 					
 				# Outer phosphor glow
 				canvas.draw_circle(pos, dot_radius * 1.5, Color(dot_col.r, dot_col.g, dot_col.b, 0.25))
 				# Core bright LED dot
 				canvas.draw_circle(pos, dot_radius, dot_col)
+			elif fx_col.a > 0.01 and not is_dead and not is_booting:
+				# FX-lit LED dot on the physical grid
+				var fx_alpha: float = clampf(fx_col.a, 0.0, 1.0)
+				canvas.draw_circle(pos, dot_radius * 1.45, Color(fx_col.r, fx_col.g, fx_col.b, 0.22 * fx_alpha))
+				canvas.draw_circle(pos, dot_radius * lerpf(0.75, 1.0, fx_alpha), Color(fx_col.r, fx_col.g, fx_col.b, fx_alpha))
 			elif not is_dead and not is_booting:
 				# Unlit dot (suppressed during dead state and boot for pure high-contrast black)
 				canvas.draw_circle(pos, dot_radius * 0.6, unlit_color)
-				
-	# Eye Mandalas / Arcane Halos during spell cast (Option C)
-	var _show_mandalas: bool = (_cast_fx_mode == &"combined" or _cast_fx_mode == &"mandalas")
-	if cast_fx_intensity > 0.001 and not is_dead and not is_booting and _show_mandalas:
-		var left_eye_center := Vector2(start_x + float(left_eye_c + 5) * dot_spacing, start_y + float(left_eye_r + 5) * dot_spacing)
-		var right_eye_center := Vector2(start_x + float(right_eye_c + 5) * dot_spacing, start_y + float(right_eye_r + 5) * dot_spacing)
+
+func _set_fx_pixel(c: int, r: int, col: Color, alpha_mul: float = 1.0) -> void:
+	if c < 0 or c >= grid_cols or r < 0 or r >= grid_rows:
+		return
+	var idx: int = r * grid_cols + c
+	var a: float = clampf(col.a * alpha_mul * cast_fx_intensity, 0.0, 1.0)
+	if a <= 0.01:
+		return
+	var existing: Color = fx_color_buffer[idx]
+	if a >= existing.a:
+		fx_color_buffer[idx] = Color(col.r, col.g, col.b, a)
+
+func _stamp_matrix_fx(fx_mode: StringName, le_c: int, le_r: int, re_c: int, re_r: int, cx: int, cy: int) -> void:
+	match fx_mode:
+		&"starstorm":
+			_fx_starstorm()
+		&"diamond_burst":
+			_fx_diamond_burst(cx, cy)
+		&"eye_ripple":
+			_fx_eye_ripple(le_c + 5, le_r + 5, re_c + 5, re_r + 5)
+		&"plasma_ribbons":
+			_fx_plasma_ribbons()
+		&"kaleidoscope":
+			_fx_kaleidoscope(cx, cy)
+		&"scan_cascade":
+			_fx_scan_cascade()
+
+func _fx_starstorm() -> void:
+	for s: Dictionary in matrix_stars:
+		var hc: float = float(s["c"])
+		var hr: float = float(s["r"])
+		var dir: Vector2 = Vector2(float(s["vc"]), float(s["vr"])).normalized()
+		var trail_len: int = int(s["trail"])
+		var base_col: Color = s["color"]
 		
-		for ring_idx in range(3):
-			var ring_prog := fmod(cast_anim_timer * 2.2 + float(ring_idx) * 0.33, 1.0)
-			var ring_r := 10.0 + ring_prog * 50.0
-			var ring_alpha := (1.0 - ring_prog) * cast_fx_intensity * 0.85
-			var ring_col := OUTRUN_PALETTE[ring_idx % OUTRUN_PALETTE.size()]
-			ring_col.a = ring_alpha
-			canvas.draw_arc(left_eye_center, ring_r, 0.0, TAU, 32, ring_col, 1.8)
-			canvas.draw_arc(right_eye_center, ring_r, 0.0, TAU, 32, ring_col, 1.8)
+		# Bright white-hot comet head + twinkling cross on alternating frames
+		var head_c: int = int(round(hc))
+		var head_r: int = int(round(hr))
+		_set_fx_pixel(head_c, head_r, Color(1.0, 1.0, 1.0, 1.0))
+		if int(cast_anim_timer * 14.0) % 3 == 0:
+			_set_fx_pixel(head_c - 1, head_r, base_col, 0.55)
+			_set_fx_pixel(head_c + 1, head_r, base_col, 0.55)
+			_set_fx_pixel(head_c, head_r - 1, base_col, 0.55)
+			_set_fx_pixel(head_c, head_r + 1, base_col, 0.55)
 			
-	# Neon Starfall Streaks across full screen (Option A)
-	var _show_starfall: bool = (_cast_fx_mode == &"combined" or _cast_fx_mode == &"starfall")
-	if cast_fx_intensity > 0.001 and not is_booting and _show_starfall:
-		var star_fade := clampf(cast_fx_intensity, 0.0, 1.0)
-		for p: Dictionary in starfall_particles:
-			var p_pos: Vector2 = p["pos"]
-			var p_vel: Vector2 = p["vel"]
-			var p_dir := p_vel.normalized()
-			var p_len: float = p["len"]
-			var p_col: Color = p["color"]
-			p_col.a = float(p["alpha"]) * star_fade
-			
-			var tail_pos := p_pos - p_dir * p_len
-			canvas.draw_line(p_pos, tail_pos, p_col, float(p["width"]))
-			canvas.draw_circle(p_pos, 2.0, Color(1.0, 1.0, 1.0, star_fade))
+		# Fading quantized trail
+		for t in range(1, trail_len + 1):
+			var tc: int = int(round(hc - dir.x * float(t)))
+			var tr: int = int(round(hr - dir.y * float(t)))
+			var fade: float = 1.0 - (float(t) / float(trail_len + 1))
+			_set_fx_pixel(tc, tr, base_col, fade)
+
+func _fx_diamond_burst(cx: int, cy: int) -> void:
+	var max_dist: float = float(cx + cy)
+	var wave_speed: float = 34.0
+	var band_spacing: float = 7.0
+	for r in range(grid_rows):
+		var dy: int = absi(r - cy)
+		for c in range(grid_cols):
+			var manhattan: float = float(absi(c - cx) + dy)
+			var phase: float = fmod(manhattan - cast_anim_timer * wave_speed + 100.0, band_spacing)
+			if phase < 2.2:
+				var band_idx: int = int((manhattan - cast_anim_timer * wave_speed + 100.0) / band_spacing)
+				var col: Color = OUTRUN_PALETTE[absi(band_idx) % OUTRUN_PALETTE.size()]
+				var edge_fade: float = 1.0 - (manhattan / maxf(1.0, max_dist)) * 0.35
+				_set_fx_pixel(c, r, col, edge_fade * 0.9)
+
+func _fx_eye_ripple(lc: int, lr: int, rc: int, rr: int) -> void:
+	var speed: float = 22.0
+	var spacing: float = 6.5
+	for r in range(grid_rows):
+		for c in range(grid_cols):
+			var dl: float = Vector2(float(c - lc), float(r - lr)).length()
+			var dr: float = Vector2(float(c - rc), float(r - rr)).length()
+			var d_min: float = minf(dl, dr)
+			var phase: float = fmod(d_min - cast_anim_timer * speed + 100.0, spacing)
+			if phase < 1.65 and d_min > 3.5:
+				var ring_idx: int = int((d_min - cast_anim_timer * speed + 100.0) / spacing)
+				var col: Color = OUTRUN_PALETTE[absi(ring_idx) % OUTRUN_PALETTE.size()]
+				var falloff: float = clampf(1.0 - (d_min / 34.0), 0.15, 1.0)
+				_set_fx_pixel(c, r, col, falloff)
+
+func _fx_plasma_ribbons() -> void:
+	for band in range(3):
+		var col: Color = OUTRUN_PALETTE[band % OUTRUN_PALETTE.size()]
+		var freq: float = 0.22 + float(band) * 0.08
+		var speed: float = 6.5 + float(band) * 1.8
+		var y_base: float = float(grid_rows) * (0.25 + float(band) * 0.25)
+		var amp: float = float(grid_rows) * 0.18
+		for c in range(grid_cols):
+			var wave_r: int = int(round(y_base + sin(float(c) * freq + cast_anim_timer * speed + float(band) * 2.1) * amp))
+			_set_fx_pixel(c, wave_r, col, 0.95)
+			_set_fx_pixel(c, wave_r - 1, col, 0.5)
+			_set_fx_pixel(c, wave_r + 1, col, 0.5)
+
+func _fx_kaleidoscope(cx: int, cy: int) -> void:
+	var spin: float = cast_anim_timer * 4.5
+	var spoke_count: float = 6.0
+	for r in range(grid_rows):
+		for c in range(grid_cols):
+			var dx: float = float(c - cx)
+			var dy: float = float(r - cy)
+			var dist: float = sqrt(dx * dx + dy * dy)
+			if dist < 2.0:
+				continue
+			var ang: float = atan2(dy, dx) + spin
+			var spoke_val: float = absf(sin(ang * spoke_count * 0.5))
+			var pulse_box: float = maxf(absf(dx), absf(dy))
+			var box_phase: float = fmod(pulse_box - cast_anim_timer * 18.0 + 100.0, 8.0)
+			if spoke_val > 0.92 or box_phase < 1.3:
+				var pal_idx: int = int(dist * 0.2 + cast_anim_timer * 4.0) % OUTRUN_PALETTE.size()
+				_set_fx_pixel(c, r, OUTRUN_PALETTE[pal_idx], 0.85)
+
+func _fx_scan_cascade() -> void:
+	# Sweeping horizontal scan bars + vertical data-rain columns
+	var bar_r1: int = int(fmod(cast_anim_timer * 42.0, float(grid_rows)))
+	var bar_r2: int = (grid_rows - 1) - bar_r1
+	for c in range(grid_cols):
+		_set_fx_pixel(c, bar_r1, OUTRUN_PALETTE[2], 0.9)
+		_set_fx_pixel(c, bar_r2, OUTRUN_PALETTE[0], 0.85)
+	for col_step in range(0, grid_cols, 4):
+		var drop_r: int = int(fmod(cast_anim_timer * (24.0 + float((col_step * 7) % 15)) + float(col_step * 3), float(grid_rows + 6)))
+		var pal_col: Color = OUTRUN_PALETTE[(col_step / 4) % OUTRUN_PALETTE.size()]
+		for t in range(4):
+			_set_fx_pixel(col_step, drop_r - t, pal_col, 1.0 - float(t) * 0.25)
 
 func _draw_company_logo(canvas: Control, canvas_size: Vector2) -> void:
 	var center := canvas_size * 0.5

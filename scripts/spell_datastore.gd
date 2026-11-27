@@ -125,6 +125,17 @@ func _refresh_spell_list() -> void:
 			
 		_create_spell_list_button(sp_dict)
 
+func _get_level_color(lvl: int) -> Color:
+	match lvl:
+		1:
+			return Color(0.0, 0.94, 1.0, 1.0)  # Cyan (#00f0ff)
+		2:
+			return Color(1.0, 0.72, 0.0, 1.0)  # Amber (#ffb700)
+		3:
+			return Color(1.0, 0.0, 0.5, 1.0)   # Magenta (#ff007f)
+		_:
+			return Color(0.9, 0.9, 0.86, 1.0)  # Off-white for Cantrips
+
 func _create_spell_list_button(spell: Dictionary) -> void:
 	var btn := Button.new()
 	var sp_id: String = str(spell.get("id", ""))
@@ -140,6 +151,12 @@ func _create_spell_list_button(spell: Dictionary) -> void:
 	btn.text = "%-4s %-20s%s%s" % [prefix, sp_name, prep_tag, conc_tag]
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.custom_minimum_size = Vector2(0, 34)
+	
+	var row_col: Color = _get_level_color(lvl)
+	btn.add_theme_color_override("font_color", row_col)
+	btn.add_theme_color_override("font_focus_color", row_col)
+	btn.add_theme_color_override("font_hover_color", row_col.lightened(0.2))
+	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
 	
 	btn.pressed.connect(func() -> void:
 		StateManager.select_spell(sp_id)
@@ -163,12 +180,8 @@ func display_spell(spell_id: String) -> void:
 		spell_title.text = str(spell.get("name", "")).to_upper()
 		
 	if level_badge:
-		if lvl == 0:
-			level_badge.text = "[CANTRIP]"
-			level_badge.modulate = Color(0.2, 0.95, 1.0, 1.0)
-		else:
-			level_badge.text = "[LEVEL %d]" % lvl
-			level_badge.modulate = Color(1.0, 0.75, 0.1, 1.0)
+		level_badge.text = "[CANTRIP]" if lvl == 0 else ("[LEVEL %d]" % lvl)
+		level_badge.modulate = _get_level_color(lvl)
 			
 	if prep_badge: prep_badge.visible = is_prep
 	if conc_badge: conc_badge.visible = is_conc
