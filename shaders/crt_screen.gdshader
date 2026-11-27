@@ -40,25 +40,25 @@ void fragment() {
 		}
 		
 		// Chromatic Aberration (expanded during cast pulse)
-		float ca = aberration_amount + (glitch_intensity * 0.008) + (cast_fx_intensity * 0.016);
+		float ca = aberration_amount + (glitch_intensity * 0.008) + (cast_fx_intensity * 0.008);
 		vec2 ca_offset = vec2(ca, ca * 0.45);
 		float r = texture(screen_texture, curved_uv + ca_offset).r;
 		float g = texture(screen_texture, curved_uv).g;
 		float b = texture(screen_texture, curved_uv - ca_offset).b;
 		vec3 color = vec3(r, g, b);
 		
-		// Psychedelic Outrun Rainbow Gradient Wash
+		// Psychedelic Outrun Rainbow Gradient Wash (applied to lit phosphor pixels, keeping black CRT glass dark)
 		if (cast_fx_intensity > 0.001) {
-			// Diagonal travelling Outrun rainbow wave
 			float hue = fract((curved_uv.x * 0.75 + curved_uv.y * 0.5) + TIME * rainbow_cycle_speed * 0.3);
 			vec3 rainbow = 0.5 + 0.5 * cos(6.28318 * (hue + vec3(0.0, 0.33, 0.67)));
-			// Color tint towards neon magenta/cyan/yellow
-			vec3 outrun_tint = mix(color, color * rainbow * 1.9 + rainbow * 0.22, cast_fx_intensity * 0.8);
-			color = mix(color, outrun_tint, cast_fx_intensity);
+			float luma = dot(color, vec3(0.299, 0.587, 0.114));
+			float lit_mask = smoothstep(0.03, 0.25, luma);
+			vec3 outrun_tint = mix(color, color * (0.65 + rainbow * 0.85), cast_fx_intensity * 0.7 * lit_mask);
+			color = outrun_tint;
 			
-			// VHS horizontal tracking pulse
+			// Subtle VHS horizontal tracking pulse (no full-screen magenta flood)
 			float vhs_line = sin(curved_uv.y * 36.0 - TIME * 14.0);
-			color += vec3(0.09, 0.02, 0.12) * vhs_line * cast_fx_intensity;
+			color += vec3(0.025, 0.01, 0.035) * max(0.0, vhs_line) * cast_fx_intensity * (0.25 + 0.75 * lit_mask);
 		}
 		
 		// Scanlines
