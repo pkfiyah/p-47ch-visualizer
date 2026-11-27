@@ -19,9 +19,11 @@ signal spell_cast_executed(cast_event: Dictionary)
 signal cast_fx_requested()
 signal concentration_changed(active: bool, spell_name: String)
 signal resources_changed(resource_name: StringName, current: Variant, max_val: Variant)
+signal attuned_items_changed()
 signal state_reloaded()
 
-const SAVE_PATH: String = "user://p47ch_character_state.json"
+const SAVE_FILE_NAME: String = "p47ch_character_state.json"
+const EDITOR_SAVE_PATH: String = "user://p47ch_character_state.json"
 const DEFAULT_STATE_PATH: String = "res://data/default_character_state.json"
 const SPELLS_PATH: String = "res://data/spells_database.json"
 
@@ -63,8 +65,17 @@ const JARGON_TEMPLATES: Array[String] = [
 func _ready() -> void:
 	load_state()
 
+## Returns isolated save path for exported builds (next to the executable in save_data/)
+## vs Godot editor testing (user://).
+func get_save_path() -> String:
+	if OS.has_feature("standalone"):
+		var exe_dir: String = OS.get_executable_path().get_base_dir()
+		return exe_dir.path_join("save_data").path_join(SAVE_FILE_NAME)
+	return EDITOR_SAVE_PATH
+
 func load_state() -> void:
-	var path_to_load: String = SAVE_PATH if FileAccess.file_exists(SAVE_PATH) else DEFAULT_STATE_PATH
+	var save_path: String = get_save_path()
+	var path_to_load: String = save_path if FileAccess.file_exists(save_path) else DEFAULT_STATE_PATH
 	var file := FileAccess.open(path_to_load, FileAccess.READ)
 	if not file:
 		printerr("[StateManager] Failed to load state from: ", path_to_load)
@@ -81,6 +92,7 @@ func load_state() -> void:
 	
 	if json.data is Dictionary:
 		state = json.data
+		_ensure_default_attuned_items()
 		_baseline_expression = StringName(state.get("display", {}).get("expression", "neutral"))
 		var conds: Dictionary = state.get("conditions", {})
 		active_concentration_spell = str(conds.get("concentrating_spell", ""))
@@ -90,20 +102,38 @@ func load_state() -> void:
 	else:
 		printerr("[StateManager] Expected root dictionary in state file")
 
+func _ensure_default_attuned_items() -> void:
+	if state.has("attuned_items") and state["attuned_items"] is Array:
+		return
+	var def_file := FileAccess.open(DEFAULT_STATE_PATH, FileAccess.READ)
+	if def_file:
+		var def_json := JSON.new()
+		if def_json.parse(def_file.get_as_text()) == OK and def_json.data is Dictionary:
+			var def_items: Variant = (def_json.data as Dictionary).get("attuned_items", [])
+			if def_items is Array:
+				state["attuned_items"] = (def_items as Array).duplicate(true)
+		def_file.close()
+
 func save_state() -> void:
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var save_path: String = get_save_path()
+	if OS.has_feature("standalone"):
+		var save_dir: String = save_path.get_base_dir()
+		if not DirAccess.dir_exists_absolute(save_dir):
+			DirAccess.make_dir_recursive_absolute(save_dir)
+	var file := FileAccess.open(save_path, FileAccess.WRITE)
 	if not file:
-		printerr("[StateManager] Failed to save state to: ", SAVE_PATH)
+		printerr("[StateManager] Failed to save state to: ", save_path)
 		return
 	
 	var json_string := JSON.stringify(state, "\t")
 	file.store_string(json_string)
 	file.close()
-	print("[StateManager] State successfully saved to ", SAVE_PATH)
+	print("[StateManager] State successfully saved to ", save_path)
 
 func reset_to_defaults() -> void:
-	if FileAccess.file_exists(SAVE_PATH):
-		DirAccess.remove_absolute(SAVE_PATH)
+	var save_path: String = get_save_path()
+	if FileAccess.file_exists(save_path):
+		DirAccess.remove_absolute(save_path)
 	load_state()
 
 func emit_all_states() -> void:
@@ -133,6 +163,7 @@ func emit_all_states() -> void:
 	screen_mode_changed.emit(current_screen_mode)
 	concentration_changed.emit(bool(conditions.get("concentrating", false)), active_concentration_spell)
 	spell_selected.emit(selected_spell_id)
+	attuned_items_changed.emit()
 	
 	state_reloaded.emit()
 
@@ -601,9 +632,11 @@ func cast_spell(spell_id: String, cast_level: int = -1, hotfix_params: Dictionar
 		"refactor_range": refactor_range
 	}
 
-	add_terminal_log("EXEC COMPILER // [%s] (%s) [STATUS: OK]" % [
+	add_terminal_log("EXEC COMPILER // [%s] (%s) | DC %d / ATK +%d [STATUS: OK]" % [
 		spell_name.to_upper(),
-		("CANTRIP" if effective_lvl == 0 else ("SLOT LVL %d" % effective_lvl))
+		("CANTRIP" if effective_lvl == 0 else ("SLOT LVL %d" % effective_lvl)),
+		get_spell_save_dc(),
+		get_spell_attack_bonus()
 	])
 	
 	spell_cast_requested.emit(spell_id, effective_lvl)
@@ -623,3 +656,79 @@ func break_concentration() -> void:
 		concentration_changed.emit(false, "")
 		add_terminal_log("ALERT // CONCENTRATION LINK BROKEN / DE-SYNCHRONIZED")
 		save_state()
+
+# --- Attuned Magic Items & Derived Modifier Calculations ---
+
+func get_attuned_items() -> Array:
+	var items: Variant = state.get("attuned_items", [])
+	return items if items is Array else []
+
+func set_item_attuned(item_id: String, active: bool) -> void:
+	var items: Array = get_attuned_items()
+	for item_var in items:
+		if item_var is Dictionary and str(item_var.get("id", "")) == item_id:
+			if bool(item_var.get("attuned", false)) == active:
+				return
+			item_var["attuned"] = active
+			var item_name: String = str(item_var.get("name", item_id))
+			var summary: String = str(item_var.get("summary", ""))
+			add_terminal_log("GEAR // [%s] %s (%s)" % [
+				item_name.to_upper(),
+				"ATTUNED [ONLINE]" if active else "UNATTUNED [OFFLINE]",
+				summary
+			])
+			attuned_items_changed.emit()
+			save_state()
+			return
+
+func get_attuned_modifier_total(modifier_key: String) -> int:
+	var total: int = 0
+	for item_var in get_attuned_items():
+		if not (item_var is Dictionary):
+			continue
+		var item: Dictionary = item_var
+		if not bool(item.get("attuned", false)):
+			continue
+		var mods: Variant = item.get("modifiers", {})
+		if mods is Dictionary:
+			total += int((mods as Dictionary).get(modifier_key, 0))
+	return total
+
+func get_attuned_modifier_sources(modifier_key: String) -> Array[String]:
+	var sources: Array[String] = []
+	for item_var in get_attuned_items():
+		if not (item_var is Dictionary):
+			continue
+		var item: Dictionary = item_var
+		if not bool(item.get("attuned", false)):
+			continue
+		var mods: Variant = item.get("modifiers", {})
+		if mods is Dictionary:
+			var val: int = int((mods as Dictionary).get(modifier_key, 0))
+			if val != 0:
+				sources.append("%+d (%s)" % [val, str(item.get("name", "Item"))])
+	return sources
+
+func get_armor_class() -> int:
+	var conditions: Dictionary = state.get("conditions", {})
+	var dex_mod: int = int(state.get("abilities", {}).get("DEX", {}).get("modifier", 3))
+	var base_ac: int = 13 if bool(conditions.get("mage_armor", false)) else 10
+	return base_ac + dex_mod + get_attuned_modifier_total("ac")
+
+func get_saving_throw_bonus(stat_key: String) -> int:
+	var abilities: Dictionary = state.get("abilities", {})
+	var data: Dictionary = abilities.get(stat_key, {})
+	var mod: int = int(data.get("modifier", 0))
+	var is_prof: bool = bool(data.get("save_proficient", false))
+	var prof_bonus: int = int(state.get("vitals", {}).get("proficiency_bonus", 3))
+	return mod + (prof_bonus if is_prof else 0) + get_attuned_modifier_total("saving_throws")
+
+func get_spell_save_dc() -> int:
+	var prof_bonus: int = int(state.get("vitals", {}).get("proficiency_bonus", 3))
+	var int_mod: int = int(state.get("abilities", {}).get("INT", {}).get("modifier", 5))
+	return 8 + prof_bonus + int_mod + get_attuned_modifier_total("spell_save_dc")
+
+func get_spell_attack_bonus() -> int:
+	var prof_bonus: int = int(state.get("vitals", {}).get("proficiency_bonus", 3))
+	var int_mod: int = int(state.get("abilities", {}).get("INT", {}).get("modifier", 5))
+	return prof_bonus + int_mod + get_attuned_modifier_total("spell_attack")

@@ -109,6 +109,30 @@
     "glitched": false,
     "stunned": false
   },
+  "attuned_items": [
+    {
+      "id": "arcane_grimoire",
+      "name": "Arcane Grimoire",
+      "attuned": true,
+      "short_label": "[GRIMOIRE +2]",
+      "summary": "+2 Spell Save DC & Spell Atk",
+      "modifiers": {
+        "spell_save_dc": 2,
+        "spell_attack": 2
+      }
+    },
+    {
+      "id": "cloak_of_protection",
+      "name": "Cloak of Protection",
+      "attuned": true,
+      "short_label": "[CLOAK +1]",
+      "summary": "+1 AC & +1 Saving Throws",
+      "modifiers": {
+        "ac": 1,
+        "saving_throws": 1
+      }
+    }
+  ],
   "display": {
     "expression": "neutral",
     "terminal_mode": false,

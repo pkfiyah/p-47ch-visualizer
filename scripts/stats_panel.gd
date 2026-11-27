@@ -26,6 +26,7 @@ func _ready() -> void:
 	if not Engine.is_editor_hint():
 		StateManager.state_reloaded.connect(refresh_stats)
 		StateManager.condition_toggled.connect(_on_condition_toggled)
+		StateManager.attuned_items_changed.connect(refresh_stats)
 		_setup_footer_clicks()
 		refresh_stats()
 
@@ -52,7 +53,8 @@ func _setup_stat_box(box: Control, stat_key: String, channel_label: String, data
 	var total_score: int = int(data.get("score", base_score + bonus))
 	var mod: int = int(data.get("modifier", 0))
 	var is_save_prof: bool = bool(data.get("save_proficient", false))
-	var save_val: int = mod + (prof_bonus if is_save_prof else 0)
+	var item_save_bonus: int = StateManager.get_attuned_modifier_total("saving_throws")
+	var save_val: int = mod + (prof_bonus if is_save_prof else 0) + item_save_bonus
 	
 	# Suggestion 3: Live dynamic data binding
 	var stat_name: Label = box.find_child("StatName", true, false) as Label
@@ -97,6 +99,7 @@ func _setup_stat_box(box: Control, stat_key: String, channel_label: String, data
 	box.set_meta("mod", mod)
 	box.set_meta("save", save_val)
 	box.set_meta("is_prof", is_save_prof)
+	box.set_meta("item_save_bonus", item_save_bonus)
 	
 	if not box.is_connected("gui_input", _on_stat_box_clicked.bind(box)):
 		box.gui_input.connect(_on_stat_box_clicked.bind(box))
@@ -111,11 +114,14 @@ func _on_stat_box_clicked(event: InputEvent, target_box: Control) -> void:
 		var mod: int = int(target_box.get_meta("mod", 0))
 		var save: int = int(target_box.get_meta("save", 0))
 		var is_prof: bool = bool(target_box.get_meta("is_prof", false))
+		var item_save_bonus: int = int(target_box.get_meta("item_save_bonus", 0))
 		
 		var bonus_str := (" + %d (%s)" % [bonus, source]) if bonus > 0 else ""
 		var prof_str := "PROFICIENT" if is_prof else "STANDARD"
-		var log_msg := "TELEMETRY // %s CORE: Base %d%s = %d | MOD: %+d | SAVE: %+d [%s]" % [
-			stat_key, base, bonus_str, total, mod, save, prof_str
+		var gear_sources: Array[String] = StateManager.get_attuned_modifier_sources("saving_throws")
+		var gear_str := (" [GEAR: %s]" % ", ".join(gear_sources)) if (item_save_bonus != 0 and not gear_sources.is_empty()) else ""
+		var log_msg := "TELEMETRY // %s CORE: Base %d%s = %d | MOD: %+d | SAVE: %+d [%s]%s" % [
+			stat_key, base, bonus_str, total, mod, save, prof_str, gear_str
 		]
 		StateManager.add_terminal_log(log_msg)
 
@@ -123,15 +129,14 @@ func _refresh_footer_vitals(vitals: Dictionary, abilities: Dictionary) -> void:
 	var conditions: Dictionary = StateManager.state.get("conditions", {})
 	var dex_mod: int = int(abilities.get("DEX", {}).get("modifier", 3))
 	var has_mage_armor: bool = bool(conditions.get("mage_armor", false))
+	var base_ac: int = 13 if has_mage_armor else 10
+	var gear_ac: int = StateManager.get_attuned_modifier_total("ac")
 	
-	var final_ac: int = (13 if has_mage_armor else 10) + dex_mod
+	var final_ac: int = base_ac + dex_mod + gear_ac
 	if ac_val_label:
-		if has_mage_armor:
-			ac_val_label.text = "%d [13+3]" % final_ac
-			ac_val_label.add_theme_color_override("font_color", COLOR_ORANGE)
-		else:
-			ac_val_label.text = "%d [10+3]" % final_ac
-			ac_val_label.add_theme_color_override("font_color", COLOR_YELLOW)
+		var gear_suffix: String = ("+%d" % gear_ac) if gear_ac > 0 else ""
+		ac_val_label.text = "%d [%d+%d%s]" % [final_ac, base_ac, dex_mod, gear_suffix]
+		ac_val_label.add_theme_color_override("font_color", COLOR_ORANGE if has_mage_armor else COLOR_YELLOW)
 		
 	var prof_bonus: int = int(vitals.get("proficiency_bonus", 3))
 	if prof_val_label:
@@ -170,9 +175,12 @@ func _on_ac_clicked(event: InputEvent) -> void:
 		var conditions: Dictionary = StateManager.state.get("conditions", {})
 		var dex_mod: int = int(StateManager.state.get("abilities", {}).get("DEX", {}).get("modifier", 3))
 		var has_ma: bool = bool(conditions.get("mage_armor", false))
-		var total: int = (13 if has_ma else 10) + dex_mod
+		var gear_ac: int = StateManager.get_attuned_modifier_total("ac")
+		var gear_sources: Array[String] = StateManager.get_attuned_modifier_sources("ac")
+		var total: int = (13 if has_ma else 10) + dex_mod + gear_ac
 		var source := "13 (Mage Armor Matrix)" if has_ma else "10 (Chassis Base)"
-		StateManager.add_terminal_log("DIAG // ARMOR CLASS: %s + %d (Dex Servos) = %d AC" % [source, dex_mod, total])
+		var gear_str := (" + %s" % " + ".join(gear_sources)) if not gear_sources.is_empty() else ""
+		StateManager.add_terminal_log("DIAG // ARMOR CLASS: %s + %d (Dex Servos)%s = %d AC" % [source, dex_mod, gear_str, total])
 
 func _on_prof_clicked(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.is_pressed() and event.button_index == MOUSE_BUTTON_LEFT:

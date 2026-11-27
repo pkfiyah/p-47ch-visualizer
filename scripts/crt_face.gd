@@ -109,6 +109,7 @@ const OUTRUN_PALETTE: Array[Color] = [
 @onready var badge_overclocked: Label = %BadgeOverclocked
 @onready var badge_glitched: Label = %BadgeGlitched
 @onready var badge_stunned: Label = %BadgeStunned
+@onready var bottom_left_attuned: HBoxContainer = %BottomLeftAttuned
 
 # Expression Matrix Patterns (10x10 bitmask arrays where 1 = lit, 0 = off)
 var patterns: Dictionary = {}
@@ -134,7 +135,9 @@ func _ready() -> void:
 		StateManager.condition_toggled.connect(_on_condition_toggled)
 		StateManager.spell_cast_executed.connect(_on_spell_cast_executed)
 		StateManager.cast_fx_requested.connect(_on_cast_fx_test_requested)
+		StateManager.attuned_items_changed.connect(_refresh_attuned_badges)
 		StateManager.state_reloaded.connect(_refresh_hud_state)
+		_refresh_attuned_badges()
 		
 		if retro_radar_window:
 			retro_radar_window.window_minimized.connect(_on_radar_window_minimized)
@@ -913,6 +916,7 @@ func _refresh_hud_state() -> void:
 	var conditions: Dictionary = StateManager.state.get("conditions", {})
 	for cond: String in conditions.keys():
 		_on_condition_toggled(StringName(cond), type_convert(conditions[cond], TYPE_BOOL))
+	_refresh_attuned_badges()
 
 func _on_hp_changed(current: int, max_hp: int, temp_hp: int) -> void:
 	if hp_label:
@@ -951,6 +955,31 @@ func _on_condition_toggled(cond_name: StringName, active: bool) -> void:
 		else:
 			badge.add_theme_color_override("font_color", Color(0.3, 0.35, 0.4, 0.4))
 			badge.modulate.a = 0.35
+
+func _refresh_attuned_badges() -> void:
+	if not bottom_left_attuned:
+		return
+	for child in bottom_left_attuned.get_children():
+		child.queue_free()
+	for item_var in StateManager.get_attuned_items():
+		if not (item_var is Dictionary):
+			continue
+		var item: Dictionary = item_var
+		var is_attuned: bool = bool(item.get("attuned", false))
+		var short_lbl: String = str(item.get("short_label", item.get("name", "[ITEM]")))
+		var item_id: String = str(item.get("id", ""))
+		var lbl := Label.new()
+		lbl.text = short_lbl
+		lbl.tooltip_text = "%s: %s" % [str(item.get("name", "Item")), str(item.get("summary", ""))]
+		lbl.add_theme_font_size_override("font_size", 13)
+		if is_attuned:
+			var active_col := Color(0.0, 0.95, 1.0, 1.0) if item_id == "arcane_grimoire" else Color(1.0, 0.78, 0.2, 1.0)
+			lbl.add_theme_color_override("font_color", active_col)
+			lbl.modulate.a = 1.0
+		else:
+			lbl.add_theme_color_override("font_color", Color(0.3, 0.35, 0.4, 0.4))
+			lbl.modulate.a = 0.35
+		bottom_left_attuned.add_child(lbl)
 
 
 # --- Unified Full-Screen Dot Matrix Buffer Methods ---

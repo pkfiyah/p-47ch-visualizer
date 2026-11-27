@@ -18,6 +18,8 @@ extends Control
 @onready var cond_overclocked: CheckBox = %CondOverclocked
 @onready var cond_glitched: CheckBox = %CondGlitched
 @onready var cond_stunned: CheckBox = %CondStunned
+@onready var gear_summary_label: Label = %GearSummaryLabel
+@onready var attuned_items_vbox: VBoxContainer = %AttunedItemsVBox
 
 # Hyperpad & Screen Mode Controls
 @onready var spell_option_btn: OptionButton = %SpellOptionBtn
@@ -86,6 +88,7 @@ func _connect_state_signals() -> void:
 	StateManager.condition_toggled.connect(_on_condition_toggled)
 	StateManager.concentration_changed.connect(_on_concentration_changed)
 	StateManager.resources_changed.connect(_on_resources_changed)
+	StateManager.attuned_items_changed.connect(_refresh_attuned_gear_ui)
 	StateManager.state_reloaded.connect(func() -> void:
 		_populate_spell_dropdown()
 		_refresh_ui_from_state()
@@ -120,6 +123,34 @@ func _refresh_ui_from_state() -> void:
 	var idx := spell_option_btn.selected if spell_option_btn else 0
 	if idx >= 0 and idx < _spell_ids_in_dropdown.size():
 		_update_casting_ui_for_spell(_spell_ids_in_dropdown[idx])
+	_refresh_attuned_gear_ui()
+
+func _refresh_attuned_gear_ui() -> void:
+	if gear_summary_label:
+		var ac: int = StateManager.get_armor_class()
+		var save_mod: int = StateManager.get_attuned_modifier_total("saving_throws")
+		var dc: int = StateManager.get_spell_save_dc()
+		var atk: int = StateManager.get_spell_attack_bonus()
+		gear_summary_label.text = "AC: %d | SAVE BONUS: %+d | SPELL DC: %d | SPELL ATK: +%d" % [ac, save_mod, dc, atk]
+	if not attuned_items_vbox:
+		return
+	for child in attuned_items_vbox.get_children():
+		child.queue_free()
+	for item_var in StateManager.get_attuned_items():
+		if not (item_var is Dictionary):
+			continue
+		var item: Dictionary = item_var
+		var item_id: String = str(item.get("id", ""))
+		var item_name: String = str(item.get("name", item_id))
+		var summary: String = str(item.get("summary", ""))
+		var is_attuned: bool = bool(item.get("attuned", false))
+		var cb := CheckBox.new()
+		cb.text = "%s (%s)" % [item_name, summary]
+		cb.button_pressed = is_attuned
+		cb.toggled.connect(func(pressed: bool) -> void:
+			StateManager.set_item_attuned(item_id, pressed)
+		)
+		attuned_items_vbox.add_child(cb)
 
 func _on_resources_changed(resource_name: StringName, current: Variant, max_val: Variant) -> void:
 	if resource_name == &"hotfix":
@@ -158,6 +189,7 @@ func _on_condition_toggled(cond_name: StringName, active: bool) -> void:
 			if cond_mage_armor: cond_mage_armor.set_pressed_no_signal(active)
 			if dismiss_buff_btn and _get_selected_spell_id() == "mage_armour":
 				dismiss_buff_btn.visible = active
+			_refresh_attuned_gear_ui()
 		&"concentrating":
 			if cond_concentrating: cond_concentrating.set_pressed_no_signal(active)
 		&"overclocked":

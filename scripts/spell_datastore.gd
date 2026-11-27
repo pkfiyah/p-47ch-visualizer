@@ -52,16 +52,13 @@ var current_radar_tab: String = "radar"
 @onready var btn_filter_2: Button = %FilterLvl2
 @onready var btn_filter_3: Button = %FilterLvl3
 
-# P-47CH Level 5 Wizard combat constants
-const SAVE_DC: int = 16
-const ATK_BONUS: int = 8
-
 var current_filter: String = "all"
 var current_spell_id: String = "debug"
 
 func _ready() -> void:
 	if not Engine.is_editor_hint():
 		StateManager.state_reloaded.connect(_on_state_reloaded)
+		StateManager.attuned_items_changed.connect(_on_state_reloaded)
 		StateManager.spell_selected.connect(_on_spell_selected)
 		StateManager.spell_slot_changed.connect(func(_l: int, _c: int, _m: int) -> void: _update_cast_button_state())
 		StateManager.concentration_changed.connect(func(_a: bool, _s: String) -> void: _update_cast_button_state())
@@ -233,15 +230,17 @@ func _update_tactical_matrix(spell: Dictionary) -> void:
 		tactical_archetype.text = "ARCHETYPE: " + archetype
 	
 	if tactical_calc:
+		var save_dc: int = StateManager.get_spell_save_dc()
+		var atk_bonus: int = StateManager.get_spell_attack_bonus()
 		var damage_info: Variant = spell.get("damage")
 		if damage_info is Dictionary:
 			var save_type: String = str(damage_info.get("save", "")).to_upper()
 			if save_type != "" and save_type != "-":
-				tactical_calc.text = "SAVE DC: %d  //  ATK BONUS: +%d  //  SAVE: %s" % [SAVE_DC, ATK_BONUS, save_type]
+				tactical_calc.text = "SAVE DC: %d  //  ATK BONUS: +%d  //  SAVE: %s" % [save_dc, atk_bonus, save_type]
 			else:
-				tactical_calc.text = "SAVE DC: %d  //  ATK BONUS: +%d" % [SAVE_DC, ATK_BONUS]
+				tactical_calc.text = "SAVE DC: %d  //  ATK BONUS: +%d" % [save_dc, atk_bonus]
 		else:
-			tactical_calc.text = "SAVE DC: %d  //  ATK BONUS: +%d" % [SAVE_DC, ATK_BONUS]
+			tactical_calc.text = "SAVE DC: %d  //  ATK BONUS: +%d" % [save_dc, atk_bonus]
 	
 	# --- Decrypt module ---
 	var can_dec: bool = false
