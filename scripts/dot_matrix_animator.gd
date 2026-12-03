@@ -97,8 +97,9 @@ func step(delta: float, grid_cols: int, grid_rows: int) -> bool:
 		needs_redraw = true
 		
 	if cast_anim_timer < CAST_ANIM_DURATION:
-		cast_anim_timer += delta
-		cast_fx_intensity = maxf(0.0, _cast_fx_scale * pow(1.0 - (cast_anim_timer / CAST_ANIM_DURATION), 1.6))
+		cast_anim_timer = minf(cast_anim_timer + delta, CAST_ANIM_DURATION)
+		var remaining: float = maxf(0.0, 1.0 - (cast_anim_timer / CAST_ANIM_DURATION))
+		cast_fx_intensity = _cast_fx_scale * pow(remaining, 1.6)
 		var cols_bound: float = float(maxi(grid_cols, 40))
 		var rows_bound: float = float(maxi(grid_rows, 28))
 		for s: Dictionary in matrix_stars:

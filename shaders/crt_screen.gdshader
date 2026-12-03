@@ -72,7 +72,7 @@ void fragment() {
 		
 		// Vignette / tube falloff
 		float vig = 16.0 * curved_uv.x * curved_uv.y * (1.0 - curved_uv.x) * (1.0 - curved_uv.y);
-		vig = clamp(pow(vig, vignette_intensity * 0.5), 0.0, 1.0);
+		vig = clamp(pow(max(vig, 0.0), vignette_intensity * 0.5), 0.0, 1.0);
 		color *= vig;
 		
 		// Phosphor brightness boost
