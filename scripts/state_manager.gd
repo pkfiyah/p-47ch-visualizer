@@ -32,9 +32,13 @@ const SAVE_FILE_NAME: String = "p47ch_character_state.json"
 const EDITOR_SAVE_PATH: String = "user://p47ch_character_state.json"
 const DEFAULT_STATE_PATH: String = "res://data/default_character_state.json"
 const SPELLS_PATH: String = "res://data/spells_database.json"
+const SPELLS_RES_DIR: String = "res://data/spells"
+const ITEMS_RES_DIR: String = "res://data/items"
 
 var state: Dictionary = {}
 var spells: Array = []
+var spell_resources: Array[SpellData] = []
+var item_resources: Array[MagicItemData] = []
 var active_concentration_spell: String = ""
 var current_screen_mode: StringName = &"face"
 var selected_spell_id: String = "debug"
@@ -101,6 +105,7 @@ func load_state() -> void:
 	if json.data is Dictionary:
 		state = json.data
 		_ensure_default_attuned_items()
+		_sync_item_resources_from_state()
 		_baseline_expression = StringName(state.get("display", {}).get("expression", "neutral"))
 		var conds: Dictionary = state.get("conditions", {})
 		active_concentration_spell = str(conds.get("concentrating_spell", ""))
@@ -485,20 +490,96 @@ func inject_terminal_jargon(count: int = 1) -> void:
 # --- Spells & Screen Mode Management ---
 
 func _load_spells_database() -> void:
-	if not FileAccess.file_exists(SPELLS_PATH):
-		printerr("[StateManager] Spells database not found at: ", SPELLS_PATH)
-		return
-	var file := FileAccess.open(SPELLS_PATH, FileAccess.READ)
-	if not file:
-		return
-	var text := file.get_as_text()
-	file.close()
-	var json := JSON.new()
-	if json.parse(text) == OK and json.data is Array:
-		spells = json.data
-		print("[StateManager] Loaded %d spells from database" % spells.size())
+	spell_resources.clear()
+	spells.clear()
+	var by_id: Dictionary = {}
+
+	if FileAccess.file_exists(SPELLS_PATH):
+		var file := FileAccess.open(SPELLS_PATH, FileAccess.READ)
+		if file:
+			var text := file.get_as_text()
+			file.close()
+			var json := JSON.new()
+			if json.parse(text) == OK and json.data is Array:
+				for entry_var in json.data as Array:
+					if entry_var is Dictionary:
+						var sp_res: SpellData = SpellData.from_dict(entry_var as Dictionary)
+						if sp_res.id != "":
+							by_id[sp_res.id] = sp_res
+			else:
+				printerr("[StateManager] Failed to parse spells database")
 	else:
-		printerr("[StateManager] Failed to parse spells database")
+		printerr("[StateManager] Spells database not found at: ", SPELLS_PATH)
+
+	# Load/merge any .tres/.res SpellData resources in res://data/spells/
+	if DirAccess.dir_exists_absolute(SPELLS_RES_DIR):
+		var dir := DirAccess.open(SPELLS_RES_DIR)
+		if dir:
+			dir.list_dir_begin()
+			var fname: String = dir.get_next()
+			while fname != "":
+				if not dir.current_is_dir() and (fname.ends_with(".tres") or fname.ends_with(".res")):
+					var res := ResourceLoader.load(SPELLS_RES_DIR.path_join(fname))
+					if res is SpellData and (res as SpellData).id != "":
+						var sp_res: SpellData = res as SpellData
+						by_id[sp_res.id] = sp_res
+				fname = dir.get_next()
+			dir.list_dir_end()
+
+	for key in by_id.keys():
+		var sp_res: SpellData = by_id[key]
+		spell_resources.append(sp_res)
+		spells.append(sp_res.to_dict())
+	print("[StateManager] Loaded %d spells (JSON + Resource layer)" % spell_resources.size())
+
+func get_spell_resource(spell_id: String) -> SpellData:
+	for sp_res: SpellData in spell_resources:
+		if sp_res.id == spell_id:
+			return sp_res
+	return null
+
+func export_spells_to_json(target_path: String = SPELLS_PATH) -> bool:
+	var out_arr: Array[Dictionary] = []
+	for sp_res: SpellData in spell_resources:
+		out_arr.append(sp_res.to_dict())
+	var file := FileAccess.open(target_path, FileAccess.WRITE)
+	if not file:
+		printerr("[StateManager] Failed to write spells JSON to: ", target_path)
+		return false
+	file.store_string(JSON.stringify(out_arr, "  "))
+	file.close()
+	return true
+
+func _sync_item_resources_from_state() -> void:
+	item_resources.clear()
+	var items_arr: Array = get_attuned_items()
+	var known_ids: Dictionary = {}
+
+	for item_var in items_arr:
+		if item_var is Dictionary:
+			var item_res: MagicItemData = MagicItemData.from_dict(item_var as Dictionary)
+			if item_res.id != "":
+				known_ids[item_res.id] = true
+			item_resources.append(item_res)
+
+	# Discover any .tres/.res MagicItemData resources in res://data/items/
+	if DirAccess.dir_exists_absolute(ITEMS_RES_DIR):
+		var dir := DirAccess.open(ITEMS_RES_DIR)
+		if dir:
+			dir.list_dir_begin()
+			var fname: String = dir.get_next()
+			while fname != "":
+				if not dir.current_is_dir() and (fname.ends_with(".tres") or fname.ends_with(".res")):
+					var res := ResourceLoader.load(ITEMS_RES_DIR.path_join(fname))
+					if res is MagicItemData and (res as MagicItemData).id != "":
+						var item_res: MagicItemData = res as MagicItemData
+						if not known_ids.has(item_res.id):
+							known_ids[item_res.id] = true
+							item_resources.append(item_res)
+							items_arr.append(item_res.to_dict())
+				fname = dir.get_next()
+			dir.list_dir_end()
+	state["attuned_items"] = items_arr
 
 func set_screen_mode(mode: StringName) -> void:
 	current_screen_mode = mode
@@ -672,6 +753,9 @@ func get_attuned_items() -> Array:
 	var items: Variant = state.get("attuned_items", [])
 	return items if items is Array else []
 
+func get_item_resources() -> Array[MagicItemData]:
+	return item_resources
+
 func set_item_attuned(item_id: String, active: bool) -> void:
 	var items: Array = get_attuned_items()
 	for item_var in items:
@@ -679,6 +763,10 @@ func set_item_attuned(item_id: String, active: bool) -> void:
 			if bool(item_var.get("attuned", false)) == active:
 				return
 			item_var["attuned"] = active
+			for item_res: MagicItemData in item_resources:
+				if item_res.id == item_id:
+					item_res.attuned = active
+					break
 			var item_name: String = str(item_var.get("name", item_id))
 			var summary: String = str(item_var.get("summary", ""))
 			add_terminal_log("GEAR // [%s] %s (%s)" % [
