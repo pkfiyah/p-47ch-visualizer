@@ -24,6 +24,9 @@ signal state_reloaded()
 signal voice_level_changed(level: float)
 signal mic_settings_changed(enabled: bool, gain: float, gate: float)
 signal voice_test_requested()
+signal grid_spike_started()
+signal grid_spike_resolved(success: bool)
+signal grid_spike_cancelled()
 
 const SAVE_FILE_NAME: String = "p47ch_character_state.json"
 const EDITOR_SAVE_PATH: String = "user://p47ch_character_state.json"
@@ -36,6 +39,7 @@ var active_concentration_spell: String = ""
 var current_screen_mode: StringName = &"face"
 var selected_spell_id: String = "debug"
 var current_voice_level: float = 0.0
+var is_grid_spiking: bool = false
 
 var _temp_expression_timer: SceneTreeTimer = null
 var _baseline_expression: StringName = &"neutral"
@@ -765,3 +769,25 @@ func set_mic_settings(enabled: bool, gain: float, gate: float) -> void:
 
 func trigger_voice_test() -> void:
 	voice_test_requested.emit()
+
+func start_grid_spike() -> void:
+	is_grid_spiking = true
+	if current_screen_mode != &"face":
+		set_screen_mode(&"face")
+	add_terminal_log(">> GRID SPIKE // INTRUSION PROTOCOL INITIATED — DEFRAG BUSY...")
+	grid_spike_started.emit()
+
+func resolve_grid_spike(success: bool) -> void:
+	is_grid_spiking = false
+	if success:
+		add_terminal_log(">> GRID SPIKE // ACCESS GRANTED — NODE COMPROMISED")
+	else:
+		add_terminal_log(">> GRID SPIKE // INTRUSION REJECTED — ICE COUNTERMEASURE")
+	grid_spike_resolved.emit(success)
+
+func cancel_grid_spike() -> void:
+	if not is_grid_spiking:
+		return
+	is_grid_spiking = false
+	add_terminal_log(">> GRID SPIKE // LINK ABORTED")
+	grid_spike_cancelled.emit()

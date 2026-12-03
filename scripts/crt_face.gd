@@ -86,6 +86,9 @@ func _ready() -> void:
 		StateManager.attuned_items_changed.connect(_refresh_attuned_badges)
 		StateManager.state_reloaded.connect(_refresh_hud_state)
 		StateManager.voice_level_changed.connect(set_voice_level)
+		StateManager.grid_spike_started.connect(_on_grid_spike_started)
+		StateManager.grid_spike_resolved.connect(_on_grid_spike_resolved)
+		StateManager.grid_spike_cancelled.connect(_on_grid_spike_cancelled)
 		_refresh_attuned_badges()
 		
 		if retro_radar_window:
@@ -212,6 +215,18 @@ func _on_healed(_amount: int) -> void:
 func _on_cast_fx_test_requested() -> void:
 	var msg: String = animator.trigger_test_cast_fx(grid_cols, grid_rows)
 	StateManager.add_terminal_log(msg)
+	face_canvas.queue_redraw()
+
+func _on_grid_spike_started() -> void:
+	animator.start_grid_spike()
+	face_canvas.queue_redraw()
+
+func _on_grid_spike_resolved(success: bool) -> void:
+	animator.resolve_grid_spike(success)
+	face_canvas.queue_redraw()
+
+func _on_grid_spike_cancelled() -> void:
+	animator.cancel_grid_spike()
 	face_canvas.queue_redraw()
 
 func _on_screen_mode_changed(mode: StringName) -> void:

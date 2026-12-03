@@ -25,6 +25,8 @@ const MATRIX_FX_MODES: Array[StringName] = [
 
 const CAST_ANIM_DURATION: float = 1.65
 const EVENT_PULSE_DURATION: float = 0.65
+const GRID_SPIKE_SUCCESS_DURATION: float = 2.8
+const GRID_SPIKE_FAIL_DURATION: float = 3.2
 
 var patterns: Dictionary = {}
 var font_3x5: Dictionary = {}
@@ -80,6 +82,14 @@ var damage_pulse_timer: float = 99.0
 var heal_pulse_intensity: float = 0.0
 var heal_pulse_timer: float = 99.0
 
+# Grid Spiking (Hacking) State
+var is_grid_spiking: bool = false
+var grid_spike_timer: float = 0.0
+var grid_spike_result: int = 0 # 0 = none, 1 = success, -1 = fail
+var grid_spike_result_timer: float = 0.0
+var _tear_particles: Array[Dictionary] = []
+var _tear_spawn_timer: float = 0.0
+
 func _init() -> void:
 	_init_font()
 	_init_expression_patterns()
@@ -125,6 +135,20 @@ func step(delta: float, grid_cols: int, grid_rows: int) -> bool:
 		needs_redraw = true
 	else:
 		heal_pulse_intensity = 0.0
+
+	if is_grid_spiking:
+		grid_spike_timer += delta
+		needs_redraw = true
+	elif grid_spike_result != 0:
+		grid_spike_result_timer += delta
+		var dur: float = GRID_SPIKE_SUCCESS_DURATION if grid_spike_result == 1 else GRID_SPIKE_FAIL_DURATION
+		if grid_spike_result == -1:
+			_step_tear_particles(delta, grid_cols, grid_rows)
+		if grid_spike_result_timer >= dur:
+			grid_spike_result = 0
+			grid_spike_result_timer = 0.0
+			_tear_particles.clear()
+		needs_redraw = true
 		
 	if current_expression == &"dead" and not is_booting:
 		var old_p: int = int(dead_timer / 0.85) % 2
@@ -346,6 +370,47 @@ func trigger_heal_pulse() -> void:
 	heal_pulse_timer = 0.0
 	heal_pulse_intensity = 1.0
 
+func start_grid_spike() -> void:
+	is_grid_spiking = true
+	grid_spike_timer = 0.0
+	grid_spike_result = 0
+	grid_spike_result_timer = 0.0
+	_tear_particles.clear()
+
+func resolve_grid_spike(success: bool) -> void:
+	is_grid_spiking = false
+	grid_spike_result = 1 if success else -1
+	grid_spike_result_timer = 0.0
+	_tear_particles.clear()
+	_tear_spawn_timer = 0.0
+	if not success:
+		glitch_intensity = maxf(glitch_intensity, 0.55)
+
+func cancel_grid_spike() -> void:
+	is_grid_spiking = false
+	grid_spike_result = 0
+	grid_spike_result_timer = 0.0
+	_tear_particles.clear()
+
+func _step_tear_particles(delta: float, grid_cols: int, grid_rows: int) -> void:
+	var center_c: int = grid_cols / 2
+	var center_r: int = grid_rows / 2
+	_tear_spawn_timer -= delta
+	if _tear_spawn_timer <= 0.0:
+		_tear_spawn_timer = 0.22
+		var left_stem_c: float = float(center_c - 10)
+		var right_stem_c: float = float(center_c + 8)
+		var start_r: float = float(center_r - 2)
+		_tear_particles.append({"c": left_stem_c, "r": start_r, "vr": randf_range(9.0, 12.0)})
+		_tear_particles.append({"c": right_stem_c, "r": start_r, "vr": randf_range(9.0, 12.0)})
+	var i: int = _tear_particles.size() - 1
+	while i >= 0:
+		var t: Dictionary = _tear_particles[i]
+		t["r"] = float(t["r"]) + float(t["vr"]) * delta
+		if float(t["r"]) >= float(grid_rows - 1):
+			_tear_particles.remove_at(i)
+		i -= 1
+
 func _spawn_matrix_starstorm(grid_cols: int, grid_rows: int) -> void:
 	matrix_stars.clear()
 	var cols_bound: float = float(maxi(grid_cols, 40))
@@ -425,6 +490,19 @@ func compose(buf: DotMatrixBuffer, primary_col: Color, combat_col: Color, glitch
 	var right_eye_r: int = center_r - 8 + glance_offset.y
 	var mouth_c: int = center_c - 10
 	var mouth_r: int = center_r + 6
+
+	if not is_booting and not is_dead:
+		if is_grid_spiking:
+			_stamp_grid_spike_defrag(buf)
+			return
+		elif grid_spike_result == 1:
+			_stamp_grid_spike_success(buf, center_c, center_r)
+			return
+		elif grid_spike_result == -1:
+			_stamp_grid_spike_fail(buf, center_c, center_r)
+			if glitch_intensity > 0.0:
+				buf.apply_bit_flip_glitch(0.04 + (glitch_intensity * 0.10), Color(1.0, 0.25, 0.2, 1.0))
+			return
 
 	# --- LAYER 1: Base Face ---
 	if is_dead:
@@ -639,6 +717,151 @@ func _fx_scan_cascade(buf: DotMatrixBuffer) -> void:
 		for t in range(4):
 			buf.blend_pixel(col_step, drop_r - t, pal_col, (1.0 - float(t) * 0.25) * cast_fx_intensity, DotMatrixBuffer.LAYER_ACTIVE_FX)
 
+func _stamp_grid_spike_defrag(buf: DotMatrixBuffer) -> void:
+	var cyan: Color = Color(0.0, 0.95, 1.0, 1.0)
+	var amber: Color = Color(1.0, 0.78, 0.15, 1.0)
+	var magenta: Color = Color(1.0, 0.08, 0.55, 1.0)
+	var green: Color = Color(0.15, 1.0, 0.55, 1.0)
+	var dim_cyan: Color = Color(0.0, 0.45, 0.55, 0.45)
+
+	# Header bar: "DEFRAG // SPIKE" + animated spinner
+	buf.stamp_text(font_3x5, "SPIKE", 2, 1, cyan, 1, DotMatrixBuffer.LAYER_ACTIVE_FX)
+	if buf.cols >= 44:
+		buf.stamp_text(font_3x5, "DEFRAG", buf.cols - 26, 1, amber, 1, DotMatrixBuffer.LAYER_ACTIVE_FX)
+	var spin_phase: int = int(grid_spike_timer * 10.0) % 4
+	# Draw pulsing activity dot at top-right
+	var pulse_col: Color = green if (spin_phase % 2 == 0) else amber
+	buf.set_pixel(buf.cols - 2, 3, pulse_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+	buf.set_pixel(buf.cols - 3, 3, pulse_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+
+	# Separator line
+	for c in range(1, buf.cols - 1):
+		buf.set_pixel(c, 7, dim_cyan, DotMatrixBuffer.LAYER_AMBIENT)
+
+	# Main Defrag Sector Cluster Grid (2x2 blocks separated by 1-dot gaps)
+	var grid_top: int = 9
+	var grid_bottom: int = buf.rows - 7
+	var block_cols: int = maxi(1, (buf.cols - 4) / 3)
+	var block_rows: int = maxi(1, (grid_bottom - grid_top) / 3)
+	var total_blocks: int = block_cols * block_rows
+
+	# Continuous looping pass: sweeps through all blocks, then starts a fresh pass
+	var pass_dur: float = 4.2
+	var pass_idx: int = int(grid_spike_timer / pass_dur)
+	var pass_prog: float = fmod(grid_spike_timer, pass_dur) / pass_dur
+	var head_idx: int = int(pass_prog * float(total_blocks))
+
+	for br in range(block_rows):
+		for bc in range(block_cols):
+			var idx: int = br * block_cols + bc
+			var px: int = 2 + bc * 3
+			var py: int = grid_top + br * 3
+			var seed_val: int = (idx * 37 + pass_idx * 17) % 11
+			var block_col: Color = dim_cyan
+
+			if idx == head_idx or idx == head_idx - 1:
+				block_col = Color(1.0, 1.0, 1.0, 1.0) # Active read/write head
+			elif idx < head_idx:
+				# Consolidated / verified sectors
+				block_col = green if (seed_val % 4 == 0) else cyan
+			else:
+				# Remaining sectors: mix of fragmented magenta, amber, and unallocated
+				if seed_val < 3:
+					block_col = magenta
+				elif seed_val < 6:
+					block_col = amber
+				elif seed_val < 8:
+					block_col = dim_cyan
+				else:
+					continue
+
+			buf.set_pixel(px, py, block_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+			buf.set_pixel(px + 1, py, block_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+			buf.set_pixel(px, py + 1, block_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+			buf.set_pixel(px + 1, py + 1, block_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+
+	# Bottom Continuous Progress Bar
+	var bar_y: int = buf.rows - 4
+	var bar_left: int = 2
+	var bar_right: int = buf.cols - 3
+	var bar_w: int = maxi(4, bar_right - bar_left + 1)
+	for c in range(bar_left, bar_right + 1):
+		buf.set_pixel(c, bar_y - 1, dim_cyan, DotMatrixBuffer.LAYER_AMBIENT)
+		buf.set_pixel(c, bar_y + 2, dim_cyan, DotMatrixBuffer.LAYER_AMBIENT)
+	buf.set_pixel(bar_left - 1, bar_y, dim_cyan, DotMatrixBuffer.LAYER_AMBIENT)
+	buf.set_pixel(bar_left - 1, bar_y + 1, dim_cyan, DotMatrixBuffer.LAYER_AMBIENT)
+	buf.set_pixel(bar_right + 1, bar_y, dim_cyan, DotMatrixBuffer.LAYER_AMBIENT)
+	buf.set_pixel(bar_right + 1, bar_y + 1, dim_cyan, DotMatrixBuffer.LAYER_AMBIENT)
+
+	var fill_w: int = int(pass_prog * float(bar_w))
+	for fc in range(fill_w):
+		var f_col: Color = Color(1.0, 1.0, 1.0, 1.0) if fc >= fill_w - 2 else green
+		buf.set_pixel(bar_left + fc, bar_y, f_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+		buf.set_pixel(bar_left + fc, bar_y + 1, f_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+
+func _stamp_grid_spike_success(buf: DotMatrixBuffer, cx: int, cy: int) -> void:
+	var green: Color = Color(0.1, 1.0, 0.55, 1.0)
+	var cyan: Color = Color(0.0, 0.95, 1.0, 1.0)
+	var t: float = grid_spike_result_timer
+	var fade: float = clampf(1.0 - maxf(0.0, (t - (GRID_SPIKE_SUCCESS_DURATION - 0.5)) / 0.5), 0.0, 1.0)
+
+	# Expanding green/cyan diamond wave
+	var wave_r: float = t * 30.0
+	for r in range(buf.rows):
+		for c in range(buf.cols):
+			var d: float = float(absi(c - cx) + absi(r - cy))
+			if absf(d - wave_r) < 1.8:
+				buf.blend_pixel(c, r, cyan, 0.85 * fade, DotMatrixBuffer.LAYER_ACTIVE_FX)
+			elif d < wave_r and int(d) % 6 == 0:
+				buf.blend_pixel(c, r, green, 0.25 * fade, DotMatrixBuffer.LAYER_AMBIENT)
+
+	# Centered "ACCESS" / "OK" banner with flashing brackets
+	var blink: bool = int(t * 7.0) % 2 == 0
+	var text_col: Color = Color(green.r, green.g, green.b, fade)
+	var accent_col: Color = Color(cyan.r, cyan.g, cyan.b, fade) if blink else text_col
+	buf.stamp_text(font_3x5, "ACCESS", cx - 12, cy - 5, text_col, 1, DotMatrixBuffer.LAYER_BASE_FACE)
+	buf.stamp_text(font_3x5, "OK", cx - 4, cy + 2, accent_col, 1, DotMatrixBuffer.LAYER_BASE_FACE)
+
+	# Corner frame brackets
+	for i in range(5):
+		buf.set_pixel(2 + i, 2, accent_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+		buf.set_pixel(2, 2 + i, accent_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+		buf.set_pixel(buf.cols - 3 - i, 2, accent_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+		buf.set_pixel(buf.cols - 3, 2 + i, accent_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+		buf.set_pixel(2 + i, buf.rows - 3, accent_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+		buf.set_pixel(2, buf.rows - 3 - i, accent_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+		buf.set_pixel(buf.cols - 3 - i, buf.rows - 3, accent_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+		buf.set_pixel(buf.cols - 3, buf.rows - 3 - i, accent_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+
+func _stamp_grid_spike_fail(buf: DotMatrixBuffer, cx: int, cy: int) -> void:
+	var face_col: Color = Color(1.0, 0.55, 0.2, 1.0)
+	var tear_col: Color = Color(0.25, 0.85, 1.0, 1.0)
+	var err_col: Color = Color(1.0, 0.2, 0.2, 1.0)
+
+	# Subtle quiver on T_T eyes
+	var jitter_y: int = 1 if int(grid_spike_result_timer * 8.0) % 2 == 0 else 0
+	var le_c: int = cx - 14
+	var re_c: int = cx + 4
+	var eye_r: int = cy - 8 + jitter_y
+	var mouth_c: int = cx - 10
+	var mouth_r: int = cy + 6
+
+	buf.stamp_pattern(patterns[&"crying_eye"], le_c, eye_r, face_col)
+	buf.stamp_pattern(patterns[&"crying_eye"], re_c, eye_r, face_col)
+	buf.stamp_pattern(patterns[&"crying_mouth"], mouth_c, mouth_r, face_col)
+
+	# Animated falling tear droplets streaming from both T eyes
+	for p: Dictionary in _tear_particles:
+		var tc: int = int(round(float(p["c"])))
+		var tr: int = int(round(float(p["r"])))
+		buf.blend_pixel(tc, tr, tear_col, 1.0, DotMatrixBuffer.LAYER_ACTIVE_FX)
+		buf.blend_pixel(tc, tr - 1, tear_col, 0.55, DotMatrixBuffer.LAYER_ACTIVE_FX)
+
+	# Blinking error indicator in top corners
+	if int(grid_spike_result_timer * 6.0) % 2 == 0:
+		buf.stamp_char(font_3x5, "!", 2, 2, err_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+		buf.stamp_char(font_3x5, "!", buf.cols - 4, 2, err_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+
 func draw_company_logo(canvas: Control, canvas_size: Vector2) -> void:
 	var center: Vector2 = canvas_size * 0.5
 	var logo_col: Color = Color(0.2, 0.92, 1.0, 0.95)
@@ -678,6 +901,18 @@ func _init_font() -> void:
 	font_3x5["?"] = ["111", "001", "011", "000", "010"]
 	font_3x5["<"] = ["001", "010", "100", "010", "001"]
 	font_3x5[">"] = ["100", "010", "001", "010", "100"]
+	font_3x5["A"] = ["010", "101", "111", "101", "101"]
+	font_3x5["C"] = ["011", "100", "100", "100", "011"]
+	font_3x5["D"] = ["110", "101", "101", "101", "110"]
+	font_3x5["E"] = ["111", "100", "110", "100", "111"]
+	font_3x5["F"] = ["111", "100", "110", "100", "100"]
+	font_3x5["G"] = ["011", "100", "101", "101", "011"]
+	font_3x5["I"] = ["111", "010", "010", "010", "111"]
+	font_3x5["K"] = ["101", "101", "110", "101", "101"]
+	font_3x5["O"] = ["010", "101", "101", "101", "010"]
+	font_3x5["P"] = ["110", "101", "110", "100", "100"]
+	font_3x5["R"] = ["110", "101", "110", "101", "101"]
+	font_3x5["S"] = ["011", "100", "010", "001", "110"]
 
 func _init_expression_patterns() -> void:
 	patterns[&"neutral_eye"] = [
@@ -721,6 +956,14 @@ func _init_expression_patterns() -> void:
 	patterns[&"offline_mouth"] = [
 		"00000000000000000000", "00000000000000000000", "00000000111100000000",
 		"00000000000000000000", "00000000000000000000"
+	]
+	patterns[&"crying_eye"] = [
+		"0000000000", "0111111110", "0111111110", "0000110000", "0000110000",
+		"0000110000", "0000110000", "0000110000", "0000000000", "0000000000"
+	]
+	patterns[&"crying_mouth"] = [
+		"00000000000000000000", "00000011111111000000", "00001100000000110000",
+		"00110000000000001100", "00000000000000000000"
 	]
 	patterns[&"dead_triangle"] = [
 		"000000000001100000000000", "000000000011110000000000", "000000000110011000000000",

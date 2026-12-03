@@ -47,6 +47,10 @@ extends Control
 @onready var mic_gate_slider: HSlider = %MicGateSlider
 @onready var mic_gate_value_lbl: Label = %MicGateValueLbl
 
+# Grid Spiking Controls
+@onready var spike_status_label: Label = %SpikeStatusLabel
+@onready var cancel_spike_btn: Button = %CancelSpikeBtn
+
 const DAMAGE_TYPES: Array[String] = [
 	"Force", "Lightning", "Thunder", "Cold", "Fire", "Acid", "Poison", "Psychic", "Necrotic", "Radiant"
 ]
@@ -98,6 +102,9 @@ func _connect_state_signals() -> void:
 	StateManager.resources_changed.connect(_on_resources_changed)
 	StateManager.attuned_items_changed.connect(_refresh_attuned_gear_ui)
 	StateManager.voice_level_changed.connect(_on_voice_level_changed)
+	StateManager.grid_spike_started.connect(_refresh_grid_spike_ui)
+	StateManager.grid_spike_resolved.connect(func(_success: bool) -> void: _refresh_grid_spike_ui())
+	StateManager.grid_spike_cancelled.connect(_refresh_grid_spike_ui)
 	StateManager.state_reloaded.connect(func() -> void:
 		_populate_spell_dropdown()
 		_refresh_ui_from_state()
@@ -134,6 +141,7 @@ func _refresh_ui_from_state() -> void:
 		_update_casting_ui_for_spell(_spell_ids_in_dropdown[idx])
 	_refresh_attuned_gear_ui()
 	_refresh_mic_ui()
+	_refresh_grid_spike_ui()
 
 func _refresh_attuned_gear_ui() -> void:
 	if gear_summary_label:
@@ -488,3 +496,27 @@ func _on_mic_gate_changed(val: float) -> void:
 
 func _on_test_voice_pressed() -> void:
 	StateManager.trigger_voice_test()
+
+func _refresh_grid_spike_ui() -> void:
+	var active: bool = StateManager.is_grid_spiking
+	if spike_status_label:
+		if active:
+			spike_status_label.text = "Status: SPIKING IN PROGRESS (Awaiting Roll)"
+			spike_status_label.add_theme_color_override("font_color", Color(0.0, 0.95, 1.0, 1.0))
+		else:
+			spike_status_label.text = "Status: IDLE"
+			spike_status_label.add_theme_color_override("font_color", Color(0.6, 0.65, 0.7, 1.0))
+	if cancel_spike_btn:
+		cancel_spike_btn.disabled = not active
+
+func _on_start_spike_pressed() -> void:
+	StateManager.start_grid_spike()
+
+func _on_spike_success_pressed() -> void:
+	StateManager.resolve_grid_spike(true)
+
+func _on_spike_fail_pressed() -> void:
+	StateManager.resolve_grid_spike(false)
+
+func _on_cancel_spike_pressed() -> void:
+	StateManager.cancel_grid_spike()

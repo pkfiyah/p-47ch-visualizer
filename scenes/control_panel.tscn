@@ -416,6 +416,53 @@ text = "Boot Seq"
 layout_mode = 2
 text = "Toggle Terminal Mode (Text / Emotes)"
 
+[node name="HSeparatorGridSpike" type="HSeparator" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+
+[node name="GridSpikeSection" type="VBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SectionTitle" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/GridSpikeSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "== GRID SPIKING (HACKING) =="
+
+[node name="SpikeStatusLabel" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/GridSpikeSection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.6, 0.65, 0.7, 1)
+text = "Status: IDLE"
+
+[node name="SpikeButtonsHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/GridSpikeSection"]
+layout_mode = 2
+
+[node name="StartSpikeBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/GridSpikeSection/SpikeButtonsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+text = "Start Spike"
+
+[node name="SpikeSuccessBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/GridSpikeSection/SpikeButtonsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.2, 1, 0.55, 1)
+text = "Success"
+
+[node name="SpikeFailBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/GridSpikeSection/SpikeButtonsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.45, 0.35, 1)
+text = "Fail (T_T)"
+
+[node name="CancelSpikeBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/GridSpikeSection/SpikeButtonsHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Abort"
+
 [node name="HSeparator4" type="HSeparator" parent="MarginContainer/ScrollContainer/MainVBox"]
 layout_mode = 2
 
@@ -665,3 +712,7 @@ text = "Hotfix: 5/5"
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/MicSection/MicTopHBox/TestVoiceBtn" to="." method="_on_test_voice_pressed"]
 [connection signal="value_changed" from="MarginContainer/ScrollContainer/MainVBox/MicSection/MicGainHBox/MicGainSlider" to="." method="_on_mic_gain_changed"]
 [connection signal="value_changed" from="MarginContainer/ScrollContainer/MainVBox/MicSection/MicGateHBox/MicGateSlider" to="." method="_on_mic_gate_changed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/GridSpikeSection/SpikeButtonsHBox/StartSpikeBtn" to="." method="_on_start_spike_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/GridSpikeSection/SpikeButtonsHBox/SpikeSuccessBtn" to="." method="_on_spike_success_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/GridSpikeSection/SpikeButtonsHBox/SpikeFailBtn" to="." method="_on_spike_fail_pressed"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/GridSpikeSection/SpikeButtonsHBox/CancelSpikeBtn" to="." method="_on_cancel_spike_pressed"]
