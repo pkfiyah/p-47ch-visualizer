@@ -16,6 +16,11 @@ func _ready() -> void:
 	stream_view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(stream_view)
 	
+	# Attach microphone input monitor for voice-reactive CRT mouth
+	var mic_monitor := MicInputMonitor.new()
+	mic_monitor.name = "MicInputMonitor"
+	add_child(mic_monitor)
+	
 	# Spawn secondary OS window for Control Panel
 	_spawn_control_window()
 

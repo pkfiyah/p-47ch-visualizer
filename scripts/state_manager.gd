@@ -21,6 +21,9 @@ signal concentration_changed(active: bool, spell_name: String)
 signal resources_changed(resource_name: StringName, current: Variant, max_val: Variant)
 signal attuned_items_changed()
 signal state_reloaded()
+signal voice_level_changed(level: float)
+signal mic_settings_changed(enabled: bool, gain: float, gate: float)
+signal voice_test_requested()
 
 const SAVE_FILE_NAME: String = "p47ch_character_state.json"
 const EDITOR_SAVE_PATH: String = "user://p47ch_character_state.json"
@@ -32,6 +35,7 @@ var spells: Array = []
 var active_concentration_spell: String = ""
 var current_screen_mode: StringName = &"face"
 var selected_spell_id: String = "debug"
+var current_voice_level: float = 0.0
 
 var _temp_expression_timer: SceneTreeTimer = null
 var _baseline_expression: StringName = &"neutral"
@@ -733,3 +737,31 @@ func get_spell_attack_bonus() -> int:
 	var prof_bonus: int = int(state.get("vitals", {}).get("proficiency_bonus", 3))
 	var int_mod: int = int(state.get("abilities", {}).get("INT", {}).get("modifier", 5))
 	return prof_bonus + int_mod + get_attuned_modifier_total("spell_attack")
+
+func set_voice_level(level: float) -> void:
+	var clamped: float = clampf(level, 0.0, 1.0)
+	if is_equal_approx(clamped, current_voice_level):
+		return
+	current_voice_level = clamped
+	voice_level_changed.emit(current_voice_level)
+
+func get_mic_settings() -> Dictionary:
+	var audio: Dictionary = state.get("audio", {})
+	return {
+		"mic_enabled": bool(audio.get("mic_enabled", false)),
+		"mic_gain": float(audio.get("mic_gain", 2.5)),
+		"mic_gate": float(audio.get("mic_gate", 0.03))
+	}
+
+func set_mic_settings(enabled: bool, gain: float, gate: float) -> void:
+	if not state.has("audio") or not (state["audio"] is Dictionary):
+		state["audio"] = {}
+	var audio: Dictionary = state["audio"]
+	audio["mic_enabled"] = enabled
+	audio["mic_gain"] = clampf(gain, 0.5, 10.0)
+	audio["mic_gate"] = clampf(gate, 0.0, 0.25)
+	save_state()
+	mic_settings_changed.emit(enabled, float(audio["mic_gain"]), float(audio["mic_gate"]))
+
+func trigger_voice_test() -> void:
+	voice_test_requested.emit()

@@ -477,6 +477,97 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 2
 
+[node name="HSeparatorMic" type="HSeparator" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+
+[node name="MicSection" type="VBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SectionTitle" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/MicSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "== MIC / VOICE INPUT =="
+
+[node name="MicTopHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/MicSection"]
+layout_mode = 2
+
+[node name="MicEnabledCheck" type="CheckBox" parent="MarginContainer/ScrollContainer/MainVBox/MicSection/MicTopHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Enable Live Microphone"
+
+[node name="TestVoiceBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/MicSection/MicTopHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Test Voice Pulse"
+
+[node name="MicMeterHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/MicSection"]
+layout_mode = 2
+
+[node name="MicMeterLbl" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/MicSection/MicMeterHBox"]
+layout_mode = 2
+text = "Level:"
+
+[node name="MicLevelBar" type="ProgressBar" parent="MarginContainer/ScrollContainer/MainVBox/MicSection/MicMeterHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 100.0
+show_percentage = false
+
+[node name="MicGainHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/MicSection"]
+layout_mode = 2
+
+[node name="MicGainLbl" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/MicSection/MicGainHBox"]
+custom_minimum_size = Vector2(85, 0)
+layout_mode = 2
+text = "Gain:"
+
+[node name="MicGainSlider" type="HSlider" parent="MarginContainer/ScrollContainer/MainVBox/MicSection/MicGainHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+min_value = 0.5
+max_value = 10.0
+step = 0.1
+value = 2.5
+
+[node name="MicGainValueLbl" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/MicSection/MicGainHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+text = "2.5x"
+horizontal_alignment = 2
+
+[node name="MicGateHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/MicSection"]
+layout_mode = 2
+
+[node name="MicGateLbl" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/MicSection/MicGateHBox"]
+custom_minimum_size = Vector2(85, 0)
+layout_mode = 2
+text = "Noise Gate:"
+
+[node name="MicGateSlider" type="HSlider" parent="MarginContainer/ScrollContainer/MainVBox/MicSection/MicGateHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 0.25
+step = 0.005
+value = 0.03
+
+[node name="MicGateValueLbl" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/MicSection/MicGateHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+text = "0.03"
+horizontal_alignment = 2
+
 [node name="HSeparator5" type="HSeparator" parent="MarginContainer/ScrollContainer/MainVBox"]
 layout_mode = 2
 
@@ -570,3 +661,7 @@ text = "Hotfix: 5/5"
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/CastActionsHBox/DismissBuffBtn" to="." method="_on_dismiss_buff_pressed"]
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/CastingParametersVBox/CastActionsHBox/TestCastFxBtn" to="." method="_on_test_cast_fx_pressed"]
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/HyperpadSection/ConcHBox/BreakConcBtn" to="." method="_on_break_conc_pressed"]
+[connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/MicSection/MicTopHBox/MicEnabledCheck" to="." method="_on_mic_enabled_toggled"]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/MicSection/MicTopHBox/TestVoiceBtn" to="." method="_on_test_voice_pressed"]
+[connection signal="value_changed" from="MarginContainer/ScrollContainer/MainVBox/MicSection/MicGainHBox/MicGainSlider" to="." method="_on_mic_gain_changed"]
+[connection signal="value_changed" from="MarginContainer/ScrollContainer/MainVBox/MicSection/MicGateHBox/MicGateSlider" to="." method="_on_mic_gate_changed"]

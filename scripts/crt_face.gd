@@ -85,6 +85,7 @@ func _ready() -> void:
 		StateManager.cast_fx_requested.connect(_on_cast_fx_test_requested)
 		StateManager.attuned_items_changed.connect(_refresh_attuned_badges)
 		StateManager.state_reloaded.connect(_refresh_hud_state)
+		StateManager.voice_level_changed.connect(set_voice_level)
 		_refresh_attuned_badges()
 		
 		if retro_radar_window:
@@ -109,7 +110,10 @@ func _ready() -> void:
 		_refresh_hud_state()
 
 func set_voice_level(level: float) -> void:
+	var prev: float = animator.voice_level
 	animator.set_voice_level(level)
+	if face_canvas and ((prev > 0.05 and level <= 0.05) or (prev <= 0.05 and level > 0.05)):
+		face_canvas.queue_redraw()
 
 func set_ambient_enabled(enabled: bool) -> void:
 	animator.ambient_enabled = enabled

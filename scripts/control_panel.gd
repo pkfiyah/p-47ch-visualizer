@@ -39,6 +39,14 @@ extends Control
 @onready var cast_spell_btn: Button = %CastSpellBtn
 @onready var dismiss_buff_btn: Button = %DismissBuffBtn
 
+# Mic / Voice Controls
+@onready var mic_enabled_check: CheckBox = %MicEnabledCheck
+@onready var mic_level_bar: ProgressBar = %MicLevelBar
+@onready var mic_gain_slider: HSlider = %MicGainSlider
+@onready var mic_gain_value_lbl: Label = %MicGainValueLbl
+@onready var mic_gate_slider: HSlider = %MicGateSlider
+@onready var mic_gate_value_lbl: Label = %MicGateValueLbl
+
 const DAMAGE_TYPES: Array[String] = [
 	"Force", "Lightning", "Thunder", "Cold", "Fire", "Acid", "Poison", "Psychic", "Necrotic", "Radiant"
 ]
@@ -89,6 +97,7 @@ func _connect_state_signals() -> void:
 	StateManager.concentration_changed.connect(_on_concentration_changed)
 	StateManager.resources_changed.connect(_on_resources_changed)
 	StateManager.attuned_items_changed.connect(_refresh_attuned_gear_ui)
+	StateManager.voice_level_changed.connect(_on_voice_level_changed)
 	StateManager.state_reloaded.connect(func() -> void:
 		_populate_spell_dropdown()
 		_refresh_ui_from_state()
@@ -124,6 +133,7 @@ func _refresh_ui_from_state() -> void:
 	if idx >= 0 and idx < _spell_ids_in_dropdown.size():
 		_update_casting_ui_for_spell(_spell_ids_in_dropdown[idx])
 	_refresh_attuned_gear_ui()
+	_refresh_mic_ui()
 
 func _refresh_attuned_gear_ui() -> void:
 	if gear_summary_label:
@@ -435,3 +445,46 @@ func _on_concentration_changed(active: bool, spell_name: String) -> void:
 		else:
 			active_conc_label.text = "Concentration: INACTIVE"
 			active_conc_label.add_theme_color_override("font_color", Color(0.6, 0.65, 0.7, 1.0))
+
+func _refresh_mic_ui() -> void:
+	var cfg: Dictionary = StateManager.get_mic_settings()
+	var enabled: bool = bool(cfg.get("mic_enabled", false))
+	var gain: float = float(cfg.get("mic_gain", 2.5))
+	var gate: float = float(cfg.get("mic_gate", 0.03))
+	if mic_enabled_check:
+		mic_enabled_check.set_pressed_no_signal(enabled)
+	if mic_gain_slider:
+		mic_gain_slider.set_value_no_signal(gain)
+	if mic_gain_value_lbl:
+		mic_gain_value_lbl.text = "%.1fx" % gain
+	if mic_gate_slider:
+		mic_gate_slider.set_value_no_signal(gate)
+	if mic_gate_value_lbl:
+		mic_gate_value_lbl.text = "%.3f" % gate
+	_on_voice_level_changed(StateManager.current_voice_level)
+
+func _on_voice_level_changed(level: float) -> void:
+	if mic_level_bar:
+		mic_level_bar.value = level * 100.0
+
+func _on_mic_enabled_toggled(toggled_on: bool) -> void:
+	var gain: float = mic_gain_slider.value if mic_gain_slider else 2.5
+	var gate: float = mic_gate_slider.value if mic_gate_slider else 0.03
+	StateManager.set_mic_settings(toggled_on, gain, gate)
+
+func _on_mic_gain_changed(val: float) -> void:
+	if mic_gain_value_lbl:
+		mic_gain_value_lbl.text = "%.1fx" % val
+	var enabled: bool = mic_enabled_check.is_pressed() if mic_enabled_check else false
+	var gate: float = mic_gate_slider.value if mic_gate_slider else 0.03
+	StateManager.set_mic_settings(enabled, val, gate)
+
+func _on_mic_gate_changed(val: float) -> void:
+	if mic_gate_value_lbl:
+		mic_gate_value_lbl.text = "%.3f" % val
+	var enabled: bool = mic_enabled_check.is_pressed() if mic_enabled_check else false
+	var gain: float = mic_gain_slider.value if mic_gain_slider else 2.5
+	StateManager.set_mic_settings(enabled, gain, val)
+
+func _on_test_voice_pressed() -> void:
+	StateManager.trigger_voice_test()
