@@ -19,22 +19,13 @@ var animator: DotMatrixAnimator = DotMatrixAnimator.new()
 @onready var terminal_container: ScrollContainer = $TerminalContainer
 @onready var terminal_text: RichTextLabel = $TerminalContainer/TerminalText
 @onready var face_canvas: Control = $FaceCanvas
-@onready var screen_hud_overlay: Control = $ScreenHudOverlay
+@onready var screen_hud_overlay: VitalsPanel = $ScreenHudOverlay
 @onready var crt_shader_overlay: ColorRect = $CrtShaderOverlay
 @onready var spell_datastore: Control = %SpellDatastore
 @onready var retro_radar_window: RetroWindowFrame = %RetroRadarWindow
 @onready var radar_dock_button: Button = %RadarDockButton
-@onready var retro_target_window: RetroTargetWindow = %RetroTargetWindow
+@onready var retro_target_window: RetroWindowFrame = %RetroTargetWindow
 @onready var target_dock_button: Button = %TargetDockButton
-
-# Concentration State Beacon
-@onready var concentration_beacon: Control = %ConcentrationBeacon
-@onready var conc_led: ColorRect = %ConcLed
-@onready var conc_label: Label = %ConcLabel
-
-var is_concentrating: bool = false
-var conc_spell_name: String = ""
-var _conc_pulse_time: float = 0.0
 
 # Boot Sequence Timing
 const BOOT_DURATION: float = 4.8
@@ -53,18 +44,6 @@ const BOOT_LOGS: Array[String] = [
 	"ALL SUBSYSTEMS VERIFIED. READY FOR RUNTIME."
 ]
 
-# Embedded Screen HUD Overlay Nodes
-@onready var hp_label: Label = %HpLabel
-@onready var hp_bar: ProgressBar = %HpBar
-@onready var temp_hp_label: Label = %TempHpLabel
-
-@onready var badge_mage_armor: Label = %BadgeMageArmor
-@onready var badge_concentration: Label = %BadgeConcentration
-@onready var badge_overclocked: Label = %BadgeOverclocked
-@onready var badge_glitched: Label = %BadgeGlitched
-@onready var badge_stunned: Label = %BadgeStunned
-@onready var bottom_left_attuned: HBoxContainer = %BottomLeftAttuned
-
 func _ready() -> void:
 	if face_canvas:
 		face_canvas.draw.connect(func() -> void: draw_unified_matrix(face_canvas))
@@ -72,24 +51,18 @@ func _ready() -> void:
 	if not Engine.is_editor_hint():
 		StateManager.expression_changed.connect(_on_expression_changed)
 		StateManager.boot_sequence_started.connect(_on_boot_sequence_started)
-		StateManager.terminal_mode_changed.connect(_on_terminal_mode_changed)
 		StateManager.terminal_log_added.connect(_on_terminal_log_added)
 		StateManager.terminal_cleared.connect(_on_terminal_cleared)
 		StateManager.screen_mode_changed.connect(_on_screen_mode_changed)
 		StateManager.concentration_changed.connect(_on_concentration_changed)
 		StateManager.damage_taken.connect(_on_damage_taken)
 		StateManager.healed.connect(_on_healed)
-		StateManager.hp_changed.connect(_on_hp_changed)
-		StateManager.condition_toggled.connect(_on_condition_toggled)
 		StateManager.spell_cast_executed.connect(_on_spell_cast_executed)
 		StateManager.cast_fx_requested.connect(_on_cast_fx_test_requested)
-		StateManager.attuned_items_changed.connect(_refresh_attuned_badges)
-		StateManager.state_reloaded.connect(_refresh_hud_state)
 		StateManager.voice_level_changed.connect(set_voice_level)
 		StateManager.grid_spike_started.connect(_on_grid_spike_started)
 		StateManager.grid_spike_resolved.connect(_on_grid_spike_resolved)
 		StateManager.grid_spike_cancelled.connect(_on_grid_spike_cancelled)
-		_refresh_attuned_badges()
 		
 		if retro_radar_window:
 			retro_radar_window.window_minimized.connect(_on_radar_window_minimized)
@@ -110,7 +83,6 @@ func _ready() -> void:
 		_on_concentration_changed(bool(conds.get("concentrating", false)), StateManager.active_concentration_spell)
 		
 		_init_terminal_history()
-		_refresh_hud_state()
 
 func set_voice_level(level: float) -> void:
 	var prev: float = animator.voice_level
@@ -124,14 +96,6 @@ func set_ambient_enabled(enabled: bool) -> void:
 		face_canvas.queue_redraw()
 
 func _process(delta: float) -> void:
-	if is_concentrating and concentration_beacon and concentration_beacon.visible:
-		_conc_pulse_time += delta * 4.5
-		var pulse_val := (sin(_conc_pulse_time) + 1.0) * 0.5
-		if conc_led:
-			conc_led.color = Color(1.0, 0.2 + pulse_val * 0.6, 0.4 + pulse_val * 0.5, 1.0)
-		if conc_label:
-			conc_label.modulate.a = 0.8 + pulse_val * 0.2
-
 	var active_glitch: float = animator.glitch_intensity
 	if animator.current_expression == &"glitch":
 		active_glitch = maxf(active_glitch, 0.45)
@@ -332,39 +296,8 @@ func _on_target_window_restored() -> void:
 func _on_target_dock_pressed() -> void:
 	if retro_target_window: retro_target_window.restore_window()
 
-func _on_terminal_mode_changed(enabled: bool) -> void:
-	var current_mode: StringName = StateManager.current_screen_mode
-	if current_mode == &"hyperpad" or current_mode == &"tactical":
-		return
-	_on_screen_mode_changed(&"terminal" if enabled else &"face")
-
-func _on_concentration_changed(active: bool, spell_name: String) -> void:
-	is_concentrating = active
+func _on_concentration_changed(active: bool, _spell_name: String) -> void:
 	animator.is_concentrating = active
-	conc_spell_name = spell_name
-	if not concentration_beacon or not conc_label:
-		return
-	if active:
-		concentration_beacon.visible = true
-		var name_str := spell_name if spell_name != "" else "ACTIVE"
-		conc_label.text = "(( • )) LINK LOCKED // [CONC: %s]" % name_str.to_upper()
-		conc_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.2, 1.0))
-		if conc_led:
-			conc_led.color = Color(1.0, 0.35, 0.65, 1.0)
-	else:
-		if concentration_beacon.visible:
-			conc_label.text = "(( X )) SIGNAL LOST // CONCENTRATION SEVERED"
-			conc_label.add_theme_color_override("font_color", Color(1.0, 0.2, 0.2, 1.0))
-			if conc_led:
-				conc_led.color = Color(1.0, 0.1, 0.1, 1.0)
-			var tw := create_tween()
-			tw.tween_interval(1.4)
-			tw.tween_callback(func() -> void:
-				if not is_concentrating and concentration_beacon:
-					concentration_beacon.visible = false
-			)
-		else:
-			concentration_beacon.visible = false
 
 func _init_terminal_history() -> void:
 	if not terminal_text:
@@ -388,81 +321,6 @@ func _scroll_terminal_to_bottom() -> void:
 	await get_tree().process_frame
 	if terminal_container:
 		terminal_container.scroll_vertical = int(terminal_container.get_v_scroll_bar().max_value)
-
-func _refresh_hud_state() -> void:
-	var vitals: Dictionary = StateManager.state.get("vitals", {})
-	_on_hp_changed(
-		int(vitals.get("current_hp", 32)),
-		int(vitals.get("max_hp", 32)),
-		int(vitals.get("temp_hp", 0))
-	)
-	var conditions: Dictionary = StateManager.state.get("conditions", {})
-	for cond: String in conditions.keys():
-		_on_condition_toggled(StringName(cond), type_convert(conditions[cond], TYPE_BOOL))
-	_refresh_attuned_badges()
-
-func _on_hp_changed(current: int, max_hp: int, temp_hp: int) -> void:
-	if hp_label:
-		hp_label.text = "CORE: %d / %d HP" % [current, max_hp]
-	if hp_bar:
-		hp_bar.max_value = max_hp
-		hp_bar.value = current
-		var ratio := float(current) / float(maxi(1, max_hp))
-		var bar_color := Color(0.0, 0.95, 0.6, 1.0)
-		if ratio <= 0.0:
-			bar_color = Color(0.4, 0.1, 0.1, 1.0)
-		elif ratio <= 0.25:
-			bar_color = Color(1.0, 0.2, 0.2, 1.0)
-		elif ratio <= 0.5:
-			bar_color = Color(1.0, 0.75, 0.1, 1.0)
-		hp_bar.modulate = bar_color
-	if temp_hp_label:
-		if temp_hp > 0:
-			temp_hp_label.text = "[+%d SHIELD]" % temp_hp
-			temp_hp_label.visible = true
-		else:
-			temp_hp_label.visible = false
-
-func _on_condition_toggled(cond_name: StringName, active: bool) -> void:
-	var badge: Label = null
-	match cond_name:
-		&"mage_armor":    badge = badge_mage_armor
-		&"concentrating": badge = badge_concentration
-		&"overclocked":   badge = badge_overclocked
-		&"glitched":      badge = badge_glitched
-		&"stunned":       badge = badge_stunned
-	if badge:
-		if active:
-			badge.add_theme_color_override("font_color", Color(1.0, 0.9, 0.2, 1.0))
-			badge.modulate.a = 1.0
-		else:
-			badge.add_theme_color_override("font_color", Color(0.3, 0.35, 0.4, 0.4))
-			badge.modulate.a = 0.35
-
-func _refresh_attuned_badges() -> void:
-	if not bottom_left_attuned:
-		return
-	for child in bottom_left_attuned.get_children():
-		child.queue_free()
-	for item_var in StateManager.get_attuned_items():
-		if not (item_var is Dictionary):
-			continue
-		var item: Dictionary = item_var
-		var is_attuned: bool = bool(item.get("attuned", false))
-		var short_lbl: String = str(item.get("short_label", item.get("name", "[ITEM]")))
-		var item_id: String = str(item.get("id", ""))
-		var lbl := Label.new()
-		lbl.text = short_lbl
-		lbl.tooltip_text = "%s: %s" % [str(item.get("name", "Item")), str(item.get("summary", ""))]
-		lbl.add_theme_font_size_override("font_size", 13)
-		if is_attuned:
-			var active_col := Color(0.0, 0.95, 1.0, 1.0) if item_id == "arcane_grimoire" else Color(1.0, 0.78, 0.2, 1.0)
-			lbl.add_theme_color_override("font_color", active_col)
-			lbl.modulate.a = 1.0
-		else:
-			lbl.add_theme_color_override("font_color", Color(0.3, 0.35, 0.4, 0.4))
-			lbl.modulate.a = 0.35
-		bottom_left_attuned.add_child(lbl)
 
 func draw_unified_matrix(canvas: Control) -> void:
 	var canvas_size: Vector2 = canvas.size

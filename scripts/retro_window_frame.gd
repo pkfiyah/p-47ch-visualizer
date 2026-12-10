@@ -1,17 +1,30 @@
 class_name RetroWindowFrame
 extends Control
 
-## Windows 98-style retro window frame housing the 3D Wireframe Area Visualizer.
-## Features authentic beveled borders, classic navy titlebar with decorative
+## Windows 98-style retro window frame housing tactical displays (e.g. WireframeAreaDisplay, TargetAcquisitionDisplay).
+## Features authentic beveled borders, configurable titlebar with decorative
 ## [ _ ] [ □ ] [ ✕ ] buttons, status bar, and smooth popup / minimize animations.
-## Supports sequential shape cycling when a spell has multiple refactor options.
+## Supports sequential shape cycling when hosting a WireframeAreaDisplay.
 
 signal window_minimized()
 signal window_restored()
 
+@export var content_scene: PackedScene = preload("res://scenes/wireframe_area_display.tscn")
+@export var titlebar_color: Color = Color(0.0, 0.0, 0.5, 1.0)
+@export var icon_text: String = "[#]"
+@export var icon_color: Color = Color(0.2, 0.95, 1.0, 1.0)
+@export var default_title: String = "RADAR.EXE - [20FT CUBE]"
+@export var default_status: String = "GEO: 20-FT CUBE // ORIGIN: POINT // 5-FT GRID"
+
+@onready var title_bar: ColorRect = %TitleBar
+@onready var icon_label: Label = %IconLabel
 @onready var title_label: Label = %TitleLabel
 @onready var status_label: Label = %StatusLabel
-@onready var wireframe_display: WireframeAreaDisplay = %WireframeAreaDisplay
+@onready var content_sunken_panel: PanelContainer = %ContentSunkenPanel
+
+var content_instance: Control = null
+var wireframe_display: WireframeAreaDisplay = null
+var target_display: TargetAcquisitionDisplay = null
 
 # Visual-only window buttons (styled for classic Win98 look)
 @onready var btn_min: Button = %BtnMin
@@ -32,6 +45,8 @@ var _cycle_timer_node: Timer = null
 var _auto_minimize_timer_node: Timer = null
 
 func _ready() -> void:
+	_apply_window_chrome()
+	_mount_content_scene()
 	if not Engine.is_editor_hint():
 		mouse_filter = Control.MOUSE_FILTER_PASS
 		if btn_min: btn_min.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -68,6 +83,51 @@ func _on_visibility_changed() -> void:
 		_stop_shape_cycling()
 	elif shape_sequence.size() > 1 and not is_minimized:
 		_start_shape_cycling()
+
+func _apply_window_chrome() -> void:
+	if title_bar:
+		title_bar.color = titlebar_color
+	if icon_label:
+		icon_label.text = icon_text
+		icon_label.add_theme_color_override("font_color", icon_color)
+	if title_label and default_title != "":
+		title_label.text = default_title
+	if status_label and default_status != "":
+		status_label.text = default_status
+
+func _mount_content_scene() -> void:
+	if not content_sunken_panel or content_scene == null:
+		return
+	var inst := content_scene.instantiate() as Control
+	if not inst:
+		return
+	content_instance = inst
+	content_sunken_panel.add_child(inst)
+	wireframe_display = inst as WireframeAreaDisplay
+	target_display = inst as TargetAcquisitionDisplay
+
+func set_target_data(target_text: String, range_text: String = "30ft") -> void:
+	if target_display:
+		target_display.set_target_data(target_text, range_text)
+	var parsed: Dictionary = TargetAcquisitionDisplay.parse_target_specification(target_text, range_text)
+	var count: int = int(parsed.get("count", 1))
+	var is_self: bool = bool(parsed.get("is_self", false))
+	var range_val: int = int(parsed.get("range_ft", 30))
+	var filter_str: String = str(parsed.get("filter", "CREATURE"))
+	if title_label:
+		if is_self:
+			title_label.text = "ACQUIRE.EXE - [SELF // HOST LINK]"
+		elif count == 1:
+			title_label.text = "ACQUIRE.EXE - [1 TARGET // %dFT]" % range_val
+		else:
+			title_label.text = "ACQUIRE.EXE - [%d TARGETS // %dFT]" % [count, range_val]
+	if status_label:
+		if is_self:
+			status_label.text = "TARGET: INTERNAL // SYSTEM DEFENSE: ACTIVE"
+		elif count == 1:
+			status_label.text = "TARGET: 1 [%s] // IFF: HOSTILE // %dFT" % [filter_str, range_val]
+		else:
+			status_label.text = "TARGETS: %d [%s] // IFF: MULTI-LOCK // %dFT" % [count, filter_str, range_val]
 
 func set_shape(shape_type: String, size_ft: int = 20, origin_type: String = "point") -> void:
 	set_shape_sequence([shape_type], size_ft, origin_type)

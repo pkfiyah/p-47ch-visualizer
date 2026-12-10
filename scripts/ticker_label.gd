@@ -39,6 +39,8 @@ extends Control
 @export var wrap_gap: float = 40.0       ## Blank pixel gap between text end and wrapped repeat
 @export var start_delay: float = 0.0     ## Initial offset stagger before first cycle
 
+const FONT_IBM_CONV: Font = preload("res://fonts/Ac437_IBM_Conv.ttf")
+
 var _label: Label = null
 var _label_clone: Label = null
 var _tween: Tween = null
@@ -67,9 +69,8 @@ func _create_or_configure_label(lbl_name: String) -> Label:
 		lbl.name = lbl_name
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		var font_res := load("res://fonts/Ac437_IBM_Conv.ttf")
-		if font_res:
-			lbl.add_theme_font_override("font", font_res)
+		if FONT_IBM_CONV:
+			lbl.add_theme_font_override("font", FONT_IBM_CONV)
 		add_child(lbl)
 		
 	lbl.text = text

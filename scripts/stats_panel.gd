@@ -54,7 +54,7 @@ func _setup_stat_box(box: Control, stat_key: String, channel_label: String, data
 	var mod: int = int(data.get("modifier", 0))
 	var is_save_prof: bool = bool(data.get("save_proficient", false))
 	var item_save_bonus: int = StateManager.get_attuned_modifier_total("saving_throws")
-	var save_val: int = mod + (prof_bonus if is_save_prof else 0) + item_save_bonus
+	var save_val: int = StateManager.get_saving_throw_bonus(stat_key)
 	
 	# Suggestion 3: Live dynamic data binding
 	var stat_name: Label = box.find_child("StatName", true, false) as Label
@@ -132,7 +132,7 @@ func _refresh_footer_vitals(vitals: Dictionary, abilities: Dictionary) -> void:
 	var base_ac: int = 13 if has_mage_armor else 10
 	var gear_ac: int = StateManager.get_attuned_modifier_total("ac")
 	
-	var final_ac: int = base_ac + dex_mod + gear_ac
+	var final_ac: int = StateManager.get_armor_class()
 	if ac_val_label:
 		var gear_suffix: String = ("+%d" % gear_ac) if gear_ac > 0 else ""
 		ac_val_label.text = "%d [%d+%d%s]" % [final_ac, base_ac, dex_mod, gear_suffix]
@@ -146,7 +146,7 @@ func _refresh_footer_vitals(vitals: Dictionary, abilities: Dictionary) -> void:
 	var wis_mod: int = int(abilities.get("WIS", {}).get("modifier", 4))
 	var pass_perc: int = 10 + wis_mod + prof_bonus
 	if pass_val_label:
-		pass_val_label.text = "%d [14+3]" % pass_perc
+		pass_val_label.text = "%d [%d+%d]" % [pass_perc, 10 + wis_mod, prof_bonus]
 		pass_val_label.add_theme_color_override("font_color", COLOR_YELLOW)
 		
 	var hd_cur: int = int(vitals.get("hit_dice_current", 6))
@@ -175,9 +175,8 @@ func _on_ac_clicked(event: InputEvent) -> void:
 		var conditions: Dictionary = StateManager.state.get("conditions", {})
 		var dex_mod: int = int(StateManager.state.get("abilities", {}).get("DEX", {}).get("modifier", 3))
 		var has_ma: bool = bool(conditions.get("mage_armor", false))
-		var gear_ac: int = StateManager.get_attuned_modifier_total("ac")
 		var gear_sources: Array[String] = StateManager.get_attuned_modifier_sources("ac")
-		var total: int = (13 if has_ma else 10) + dex_mod + gear_ac
+		var total: int = StateManager.get_armor_class()
 		var source := "13 (Mage Armor Matrix)" if has_ma else "10 (Chassis Base)"
 		var gear_str := (" + %s" % " + ".join(gear_sources)) if not gear_sources.is_empty() else ""
 		StateManager.add_terminal_log("DIAG // ARMOR CLASS: %s + %d (Dex Servos)%s = %d AC" % [source, dex_mod, gear_str, total])

@@ -33,7 +33,7 @@ extends Control
 
 # --- Radar & Target Lock (bottom-right quadrant) ---
 @onready var card_radar_window: RetroWindowFrame = %CardRadarWindow
-@onready var card_target_window: RetroTargetWindow = %CardTargetWindow
+@onready var card_target_window: RetroWindowFrame = %CardTargetWindow
 @onready var radar_slot_tabs: HBoxContainer = %RadarSlotTabs
 @onready var btn_tab_radar: Button = %BtnTabRadar
 @onready var btn_tab_target: Button = %BtnTabTarget
@@ -102,47 +102,39 @@ func _refresh_spell_list() -> void:
 	for child in spell_list_vbox.get_children():
 		child.queue_free()
 		
-	var spells: Array = StateManager.spells
-	for sp in spells:
-		if not (sp is Dictionary):
-			continue
-			
-		var sp_dict: Dictionary = sp
-		var lvl: int = int(sp_dict.get("level", 0))
-		var is_prep: bool = bool(sp_dict.get("is_prepared", false))
-		
+	for sp: SpellData in StateManager.spell_resources:
 		# Apply filter
-		if current_filter == "prep" and not is_prep:
+		if current_filter == "prep" and not sp.is_prepared:
 			continue
-		elif current_filter == "0" and lvl != 0:
+		elif current_filter == "0" and sp.level != 0:
 			continue
-		elif current_filter == "1" and lvl != 1:
+		elif current_filter == "1" and sp.level != 1:
 			continue
-		elif current_filter == "2" and lvl != 2:
+		elif current_filter == "2" and sp.level != 2:
 			continue
-		elif current_filter == "3" and lvl != 3:
+		elif current_filter == "3" and sp.level != 3:
 			continue
 			
-		_create_spell_list_button(sp_dict)
+		_create_spell_list_button(sp)
 
 func _get_level_color(lvl: int) -> Color:
 	match lvl:
 		1:
-			return Color(0.0, 0.94, 1.0, 1.0)  # Cyan (#00f0ff)
+			return Color(0.0, 0.94, 1.0, 1.0) # Cyan (#00f0ff)
 		2:
-			return Color(1.0, 0.72, 0.0, 1.0)  # Amber (#ffb700)
+			return Color(1.0, 0.72, 0.0, 1.0) # Amber (#ffb700)
 		3:
-			return Color(1.0, 0.0, 0.5, 1.0)   # Magenta (#ff007f)
+			return Color(1.0, 0.0, 0.5, 1.0) # Magenta (#ff007f)
 		_:
-			return Color(0.9, 0.9, 0.86, 1.0)  # Off-white for Cantrips
+			return Color(0.9, 0.9, 0.86, 1.0) # Off-white for Cantrips
 
-func _create_spell_list_button(spell: Dictionary) -> void:
+func _create_spell_list_button(spell: SpellData) -> void:
 	var btn := Button.new()
-	var sp_id: String = str(spell.get("id", ""))
-	var sp_name: String = str(spell.get("name", "Unknown"))
-	var lvl: int = int(spell.get("level", 0))
-	var is_prep: bool = bool(spell.get("is_prepared", false))
-	var is_conc: bool = bool(spell.get("is_concentration", false))
+	var sp_id: String = spell.id
+	var sp_name: String = spell.name if spell.name != "" else "Unknown"
+	var lvl: int = spell.level
+	var is_prep: bool = spell.is_prepared
+	var is_conc: bool = spell.is_concentration
 	
 	var prefix: String = "[C]" if lvl == 0 else ("L%d" % lvl)
 	var prep_tag: String = " *" if is_prep else ""
@@ -165,19 +157,19 @@ func _create_spell_list_button(spell: Dictionary) -> void:
 	spell_list_vbox.add_child(btn)
 
 func display_spell(spell_id: String) -> void:
-	var spell := StateManager.get_spell_by_id(spell_id)
-	if spell.is_empty():
+	var spell: SpellData = StateManager.get_spell_resource(spell_id)
+	if spell == null:
 		return
 		
 	current_spell_id = spell_id
-	var lvl: int = int(spell.get("level", 0))
-	var is_prep: bool = bool(spell.get("is_prepared", false))
-	var is_conc: bool = bool(spell.get("is_concentration", false))
-	var is_rit: bool = bool(spell.get("is_ritual", false))
+	var lvl: int = spell.level
+	var is_prep: bool = spell.is_prepared
+	var is_conc: bool = spell.is_concentration
+	var is_rit: bool = spell.is_ritual
 	
 	# --- Header badges ---
 	if spell_title:
-		spell_title.text = str(spell.get("name", "")).to_upper()
+		spell_title.text = spell.name.to_upper()
 		
 	if level_badge:
 		level_badge.text = "[CANTRIP]" if lvl == 0 else ("[LEVEL %d]" % lvl)
@@ -188,36 +180,34 @@ func display_spell(spell_id: String) -> void:
 	if ritual_badge: ritual_badge.visible = is_rit
 		
 	# --- Telemetry row ---
-	if meta_action: meta_action.text = "ACTION: " + str(spell.get("action_type", "-"))
-	if meta_range: meta_range.text = "RANGE: " + str(spell.get("range", "-"))
-	if meta_duration: meta_duration.text = "DURATION: " + str(spell.get("duration", "-"))
-	if meta_components: meta_components.text = "COMP: " + str(spell.get("components", "-"))
-	if meta_target: meta_target.text = "TARGET: " + str(spell.get("target", "-"))
+	if meta_action: meta_action.text = "ACTION: " + (spell.action_type if spell.action_type != "" else "-")
+	if meta_range: meta_range.text = "RANGE: " + (spell.range if spell.range != "" else "-")
+	if meta_duration: meta_duration.text = "DURATION: " + (spell.duration if spell.duration != "" else "-")
+	if meta_components: meta_components.text = "COMP: " + (spell.components if spell.components != "" else "-")
+	if meta_target: meta_target.text = "TARGET: " + (spell.target if spell.target != "" else "-")
 	
 	# --- Description label (top full-width quadrant) ---
 	if desc_label:
-		var effect_text: String = str(spell.get("effect", ""))
-		var upcast_text: String = str(spell.get("upcast", ""))
-		var archetype: String = str(spell.get("archetype", "utility_diagnostic")).to_upper()
-		var school: String = str(spell.get("school", "")).to_upper()
+		var effect_text: String = spell.effect
+		var upcast_text: String = spell.upcast
+		var archetype: String = (spell.archetype if spell.archetype != "" else "utility_diagnostic").to_upper()
+		var school: String = spell.school.to_upper()
 		
 		var full_bbcode := "[color=#00f0ff]// PROGRAM LOGIC & COMPILED PAYLOAD:[/color]\n"
 		full_bbcode += "[color=#88aacc]ARCHETYPE: %s  |  SCHOOL: %s[/color]\n\n" % [archetype, school]
 		
-		var damage_info: Variant = spell.get("damage")
-		if damage_info is Dictionary:
+		if not spell.damage.is_empty():
 			full_bbcode += "[color=#ff5533]// DAMAGE VECTOR: %s %s (SAVE/CHECK: %s)[/color]\n\n" % [
-				damage_info.get("dice", "-"),
-				damage_info.get("type", "-"),
-				damage_info.get("save", "-")
+				spell.damage.get("dice", "-"),
+				spell.damage.get("type", "-"),
+				spell.damage.get("save", "-")
 			]
 			
-		var area_info: Variant = spell.get("area")
-		if area_info is Dictionary:
+		if not spell.area.is_empty():
 			full_bbcode += "[color=#ffaa00]// AREA GEOMETRY: %d-FT %s (ORIGIN: %s)[/color]\n\n" % [
-				int(area_info.get("size_ft", 0)),
-				str(area_info.get("shape", "-")).to_upper(),
-				str(area_info.get("origin", "-")).to_upper()
+				int(spell.area.get("size_ft", 0)),
+				str(spell.area.get("shape", "-")).to_upper(),
+				str(spell.area.get("origin", "-")).to_upper()
 			]
 			
 		full_bbcode += effect_text
@@ -234,10 +224,10 @@ func display_spell(spell_id: String) -> void:
 	
 	_update_cast_button_state()
 
-func _update_tactical_matrix(spell: Dictionary) -> void:
-	var archetype: String = str(spell.get("archetype", "utility_diagnostic")).replace("_", " ").to_upper()
-	var hotfix_info: Variant = spell.get("hotfix_compatible")
-	var side_effects: Variant = spell.get("side_effects")
+func _update_tactical_matrix(spell: SpellData) -> void:
+	var archetype: String = (spell.archetype if spell.archetype != "" else "utility_diagnostic").replace("_", " ").to_upper()
+	var hotfix_info: Dictionary = spell.hotfix_compatible
+	var side_effects: Dictionary = spell.side_effects
 	
 	if tactical_archetype:
 		tactical_archetype.text = "ARCHETYPE: " + archetype
@@ -245,9 +235,8 @@ func _update_tactical_matrix(spell: Dictionary) -> void:
 	if tactical_calc:
 		var save_dc: int = StateManager.get_spell_save_dc()
 		var atk_bonus: int = StateManager.get_spell_attack_bonus()
-		var damage_info: Variant = spell.get("damage")
-		if damage_info is Dictionary:
-			var save_type: String = str(damage_info.get("save", "")).to_upper()
+		if not spell.damage.is_empty():
+			var save_type: String = str(spell.damage.get("save", "")).to_upper()
 			if save_type != "" and save_type != "-":
 				tactical_calc.text = "SAVE DC: %d  //  ATK BONUS: +%d  //  SAVE: %s" % [save_dc, atk_bonus, save_type]
 			else:
@@ -256,14 +245,12 @@ func _update_tactical_matrix(spell: Dictionary) -> void:
 			tactical_calc.text = "SAVE DC: %d  //  ATK BONUS: +%d" % [save_dc, atk_bonus]
 	
 	# --- Decrypt module ---
-	var can_dec: bool = false
+	var can_dec: bool = bool(hotfix_info.get("allow_decrypt", false))
 	var decrypt_types: Array = []
-	if hotfix_info is Dictionary:
-		can_dec = bool(hotfix_info.get("allow_decrypt", false))
-		var dt: Variant = hotfix_info.get("decrypt_types")
-		if dt is Array:
-			for t in dt:
-				decrypt_types.append(str(t).to_upper())
+	var dt: Variant = hotfix_info.get("decrypt_types")
+	if dt is Array:
+		for t in dt:
+			decrypt_types.append(str(t).to_upper())
 	
 	if tactical_decrypt:
 		if can_dec:
@@ -282,14 +269,12 @@ func _update_tactical_matrix(spell: Dictionary) -> void:
 			tactical_decrypt_types.visible = false
 	
 	# --- Refactor module ---
-	var can_ref: bool = false
+	var can_ref: bool = bool(hotfix_info.get("allow_refactor", false))
 	var refactor_shapes: Array = []
-	if hotfix_info is Dictionary:
-		can_ref = bool(hotfix_info.get("allow_refactor", false))
-		var rs: Variant = hotfix_info.get("allowed_refactor_shapes")
-		if rs is Array:
-			for s in rs:
-				refactor_shapes.append(str(s).to_upper())
+	var rs: Variant = hotfix_info.get("allowed_refactor_shapes")
+	if rs is Array:
+		for s in rs:
+			refactor_shapes.append(str(s).to_upper())
 	
 	if tactical_refactor:
 		if can_ref:
@@ -310,24 +295,20 @@ func _update_tactical_matrix(spell: Dictionary) -> void:
 	# --- Active buffer flags / side effects ---
 	if tactical_buffs:
 		var buffs_text: String = ""
-		if side_effects is Array:
+		if not side_effects.is_empty():
 			var effect_tags: Array[String] = []
-			for fx in side_effects:
-				if fx is Dictionary:
-					var fx_type: String = str(fx.get("type", ""))
-					var fx_val: Variant = fx.get("value")
-					match fx_type:
-						"set_condition":
-							effect_tags.append("FLAG: %s" % str(fx_val).to_upper())
-						"modify_stat":
-							var stat: String = str(fx.get("stat", "")).to_upper()
-							effect_tags.append("BUFF: %s %s" % [stat, str(fx_val)])
-						"activate_shader":
-							effect_tags.append("SHADER: %s ON" % str(fx_val).to_upper())
-						"set_expression":
-							effect_tags.append("EXPR: %s" % str(fx_val).to_upper())
-						_:
-							effect_tags.append("FX: %s" % fx_type.to_upper())
+			var toggle_cond: String = str(side_effects.get("toggle_condition", "")).strip_edges()
+			if toggle_cond != "":
+				effect_tags.append("FLAG: %s" % toggle_cond.to_upper())
+			var ac_calc: String = str(side_effects.get("ac_calculation", "")).strip_edges()
+			if ac_calc != "":
+				effect_tags.append("AC: %s" % ac_calc.to_upper())
+			var temp_hp: int = int(side_effects.get("temp_hp_granted", 0))
+			if temp_hp > 0:
+				effect_tags.append("SHIELD: +%d TEMP HP" % temp_hp)
+			var expr: String = str(side_effects.get("expression_trigger", "")).strip_edges()
+			if expr != "":
+				effect_tags.append("EXPR: %s" % expr.to_upper())
 			if not effect_tags.is_empty():
 				buffs_text = "BUFFS: " + "  //  ".join(effect_tags)
 		tactical_buffs.text = buffs_text
@@ -353,12 +334,12 @@ func _apply_radar_tab_selection() -> void:
 		if btn_tab_radar: btn_tab_radar.modulate = Color(0.6, 0.6, 0.6, 0.7)
 		if btn_tab_target: btn_tab_target.modulate = Color(1.0, 1.0, 1.0, 1.0)
 
-func _update_radar(spell: Dictionary) -> void:
-	var area_info: Variant = spell.get("area")
-	var target_str := str(spell.get("target", "")).strip_edges()
-	var range_str := str(spell.get("range", "30ft")).strip_edges()
+func _update_radar(spell: SpellData) -> void:
+	var area_info: Dictionary = spell.area
+	var target_str := spell.target.strip_edges()
+	var range_str := (spell.range if spell.range != "" else "30ft").strip_edges()
 	
-	var has_aoe: bool = (area_info is Dictionary)
+	var has_aoe: bool = not area_info.is_empty()
 	var has_target: bool = (target_str != "")
 	
 	# Update target acquisition window
@@ -366,25 +347,24 @@ func _update_radar(spell: Dictionary) -> void:
 		card_target_window.set_target_data(target_str, range_str)
 		
 	# Update AoE radar window
-	var hotfix_info: Variant = spell.get("hotfix_compatible")
+	var hotfix_info: Dictionary = spell.hotfix_compatible
 	var shapes_to_show: Array[String] = []
 	var size_val: int = 20
 	var orig_str: String = "point"
 	
 	if has_aoe:
-		var default_sh := str((area_info as Dictionary).get("shape", "")).strip_edges().to_lower()
+		var default_sh := str(area_info.get("shape", "")).strip_edges().to_lower()
 		if default_sh != "":
 			shapes_to_show.append(default_sh)
-		size_val = int((area_info as Dictionary).get("size_ft", 20))
-		orig_str = str((area_info as Dictionary).get("origin", "point"))
+		size_val = int(area_info.get("size_ft", 20))
+		orig_str = str(area_info.get("origin", "point"))
 		
-	if hotfix_info is Dictionary:
-		var allowed_ref: Variant = (hotfix_info as Dictionary).get("allowed_refactor_shapes")
-		if allowed_ref is Array:
-			for ref_sh in allowed_ref:
-				var ref_clean := str(ref_sh).strip_edges().to_lower()
-				if ref_clean != "" and not shapes_to_show.has(ref_clean):
-					shapes_to_show.append(ref_clean)
+	var allowed_ref: Variant = hotfix_info.get("allowed_refactor_shapes")
+	if allowed_ref is Array:
+		for ref_sh in allowed_ref:
+			var ref_clean := str(ref_sh).strip_edges().to_lower()
+			if ref_clean != "" and not shapes_to_show.has(ref_clean):
+				shapes_to_show.append(ref_clean)
 					
 	if card_radar_window:
 		if shapes_to_show.is_empty():
@@ -406,11 +386,11 @@ func _update_radar(spell: Dictionary) -> void:
 		if card_target_window: card_target_window.visible = true
 
 func _update_cast_button_state() -> void:
-	var spell := StateManager.get_spell_by_id(current_spell_id)
-	if spell.is_empty():
+	var spell: SpellData = StateManager.get_spell_resource(current_spell_id)
+	if spell == null:
 		return
 		
-	var lvl: int = int(spell.get("level", 0))
+	var lvl: int = spell.level
 	
 	if lvl == 0:
 		if cast_button:

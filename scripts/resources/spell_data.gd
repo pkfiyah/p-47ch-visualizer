@@ -35,6 +35,7 @@ extends Resource
 	"expression_duration": 0.0,
 	"terminal_notice": ""
 }
+@export var fx_profile: Dictionary = {}
 
 @export_multiline var effect: String = ""
 @export_multiline var upcast: String = ""
@@ -69,6 +70,10 @@ static func from_dict(d: Dictionary) -> SpellData:
 	if fx_val is Dictionary:
 		res.side_effects = (fx_val as Dictionary).duplicate(true)
 
+	var prof_val: Variant = d.get("fx_profile", null)
+	if prof_val is Dictionary:
+		res.fx_profile = (prof_val as Dictionary).duplicate(true)
+
 	res.effect = str(d.get("effect", ""))
 	res.upcast = str(d.get("upcast", ""))
 	return res
@@ -92,6 +97,7 @@ func to_dict() -> Dictionary:
 		"area": area.duplicate(true) if not area.is_empty() else null,
 		"hotfix_compatible": hotfix_compatible.duplicate(true),
 		"side_effects": side_effects.duplicate(true),
+		"fx_profile": fx_profile.duplicate(true),
 		"effect": effect,
 		"upcast": upcast
 	}

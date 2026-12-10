@@ -5,7 +5,8 @@
 [ext_resource type="PackedScene" uid="uid://bvx40a1km3e1q" path="res://scenes/spell_datastore.tscn" id="3_spells"]
 [ext_resource type="PackedScene" uid="uid://b5r3w8xq1k2va" path="res://scenes/retro_window_frame.tscn" id="4_retro_window"]
 [ext_resource type="FontFile" uid="uid://d282wcirv44cm" path="res://fonts/Ac437_IBM_Conv.ttf" id="5_font"]
-[ext_resource type="PackedScene" uid="uid://d3m8y7x1q4lap" path="res://scenes/retro_target_window.tscn" id="6_retro_target"]
+[ext_resource type="PackedScene" uid="uid://b2k8w7x9q5v4a" path="res://scenes/target_acquisition_display.tscn" id="6_target_display"]
+[ext_resource type="PackedScene" uid="uid://cwy2a8f8r18pn" path="res://scenes/vitals_panel.tscn" id="7_vitals"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_crt"]
 shader = ExtResource("2_shader")
@@ -72,159 +73,8 @@ unique_name_in_owner = true
 visible = false
 layout_mode = 1
 
-[node name="ScreenHudOverlay" type="Control" parent="." unique_id=2133814001]
+[node name="ScreenHudOverlay" parent="." unique_id=2133814001 instance=ExtResource("7_vitals")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-
-[node name="ConcentrationBeacon" type="PanelContainer" parent="ScreenHudOverlay" unique_id=1859397548]
-unique_name_in_owner = true
-visible = false
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -520.0
-offset_top = 20.0
-offset_right = -32.0
-offset_bottom = 60.0
-grow_horizontal = 0
-
-[node name="BeaconMargin" type="MarginContainer" parent="ScreenHudOverlay/ConcentrationBeacon" unique_id=665298585]
-layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 4
-
-[node name="BeaconHBox" type="HBoxContainer" parent="ScreenHudOverlay/ConcentrationBeacon/BeaconMargin" unique_id=1988817304]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="ConcLed" type="ColorRect" parent="ScreenHudOverlay/ConcentrationBeacon/BeaconMargin/BeaconHBox" unique_id=826780627]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(10, 10)
-layout_mode = 2
-size_flags_vertical = 4
-color = Color(1, 0.35, 0.65, 1)
-
-[node name="ConcLabel" type="Label" parent="ScreenHudOverlay/ConcentrationBeacon/BeaconMargin/BeaconHBox" unique_id=1042271006]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.8, 0.2, 1)
-theme_override_font_sizes/font_size = 13
-text = "(( • )) LINK LOCKED // [CONC: ACTIVE]"
-vertical_alignment = 1
-
-[node name="TopLeftVitals" type="VBoxContainer" parent="ScreenHudOverlay" unique_id=583948967]
-layout_mode = 1
-offset_left = 32.0
-offset_top = 24.0
-offset_right = 360.0
-offset_bottom = 80.0
-theme_override_constants/separation = 6
-
-[node name="HpHeaderHBox" type="HBoxContainer" parent="ScreenHudOverlay/TopLeftVitals" unique_id=247848856]
-layout_mode = 2
-
-[node name="HpLabel" type="Label" parent="ScreenHudOverlay/TopLeftVitals/HpHeaderHBox" unique_id=1204565723]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.8, 0.1, 1)
-theme_override_font_sizes/font_size = 16
-text = "CORE: 32 / 32 HP"
-
-[node name="TempHpLabel" type="Label" parent="ScreenHudOverlay/TopLeftVitals/HpHeaderHBox" unique_id=100972684]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 14
-text = "[+0 SHIELD]"
-
-[node name="HpBar" type="ProgressBar" parent="ScreenHudOverlay/TopLeftVitals" unique_id=1786938615]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 10)
-layout_mode = 2
-max_value = 32.0
-step = 1.0
-value = 32.0
-show_percentage = false
-
-[node name="BottomRightFlags" type="HBoxContainer" parent="ScreenHudOverlay" unique_id=1859897086]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -580.0
-offset_top = -42.0
-offset_right = -24.0
-offset_bottom = -18.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_constants/separation = 8
-alignment = 2
-
-[node name="BadgeMageArmor" type="Label" parent="ScreenHudOverlay/BottomRightFlags" unique_id=397899494]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.35)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
-theme_override_font_sizes/font_size = 13
-text = "[MAGE ARM]"
-
-[node name="BadgeConcentration" type="Label" parent="ScreenHudOverlay/BottomRightFlags" unique_id=355508482]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.35)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
-theme_override_font_sizes/font_size = 13
-text = "[CONC]"
-
-[node name="BadgeOverclocked" type="Label" parent="ScreenHudOverlay/BottomRightFlags" unique_id=1462046077]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.35)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
-theme_override_font_sizes/font_size = 13
-text = "[OVERCLOCK]"
-
-[node name="BadgeGlitched" type="Label" parent="ScreenHudOverlay/BottomRightFlags" unique_id=2021433145]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.35)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
-theme_override_font_sizes/font_size = 13
-text = "[GLITCHED]"
-
-[node name="BadgeStunned" type="Label" parent="ScreenHudOverlay/BottomRightFlags" unique_id=1002878200]
-unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.35)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.3, 0.35, 0.4, 0.4)
-theme_override_font_sizes/font_size = 13
-text = "[STUNNED]"
-
-[node name="BottomLeftAttuned" type="HBoxContainer" parent="ScreenHudOverlay" unique_id=1749201843]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = -42.0
-offset_right = 520.0
-offset_bottom = -18.0
-grow_vertical = 0
-theme_override_constants/separation = 10
 
 [node name="RetroRadarWindow" parent="." unique_id=1492048592 instance=ExtResource("4_retro_window")]
 unique_name_in_owner = true
@@ -255,7 +105,7 @@ theme_override_fonts/font = ExtResource("5_font")
 theme_override_font_sizes/font_size = 12
 text = "[#] RADAR.EXE [MIN]"
 
-[node name="RetroTargetWindow" parent="." unique_id=1492048593 instance=ExtResource("6_retro_target")]
+[node name="RetroTargetWindow" parent="." unique_id=1492048593 instance=ExtResource("4_retro_window")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
@@ -263,6 +113,12 @@ offset_left = 130.0
 offset_top = 80.0
 offset_right = 510.0
 offset_bottom = 370.0
+content_scene = ExtResource("6_target_display")
+titlebar_color = Color(0, 0.25, 0.35, 1)
+icon_text = "[+]"
+icon_color = Color(0.25, 1, 0.65, 1)
+default_title = "ACQUIRE.EXE - [1 TARGET // 30FT]"
+default_status = "TARGET: 1 [CREATURE] // IFF: HOSTILE // 30FT"
 
 [node name="TargetDockButton" type="Button" parent="." unique_id=1582930492]
 unique_name_in_owner = true

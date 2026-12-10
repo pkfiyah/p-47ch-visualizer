@@ -9,7 +9,6 @@ signal spell_slot_changed(level: int, current: int, max_slots: int)
 signal condition_toggled(condition_name: StringName, active: bool)
 signal expression_changed(expression_name: StringName)
 signal boot_sequence_started()
-signal terminal_mode_changed(enabled: bool)
 signal terminal_log_added(message: String)
 signal terminal_cleared()
 signal screen_mode_changed(mode: StringName)
@@ -36,7 +35,6 @@ const SPELLS_RES_DIR: String = "res://data/spells"
 const ITEMS_RES_DIR: String = "res://data/items"
 
 var state: Dictionary = {}
-var spells: Array = []
 var spell_resources: Array[SpellData] = []
 var item_resources: Array[MagicItemData] = []
 var active_concentration_spell: String = ""
@@ -48,6 +46,7 @@ var is_grid_spiking: bool = false
 var _temp_expression_timer: SceneTreeTimer = null
 var _baseline_expression: StringName = &"neutral"
 var verbose_terminal_clutter: bool = false
+var _reaction_handler: ReactionHandler = null
 
 const JARGON_TEMPLATES: Array[String] = [
 	"DMA // Reading Hyperpad memory allocation table: 0x7FFE_04A2 [OK]",
@@ -75,6 +74,7 @@ const JARGON_TEMPLATES: Array[String] = [
 ]
 
 func _ready() -> void:
+	_reaction_handler = ReactionHandler.new(self)
 	load_state()
 
 ## Returns isolated save path for exported builds (next to the executable in save_data/)
@@ -107,6 +107,7 @@ func load_state() -> void:
 		_ensure_default_attuned_items()
 		_sync_item_resources_from_state()
 		_baseline_expression = StringName(state.get("display", {}).get("expression", "neutral"))
+		current_screen_mode = &"terminal" if bool(state.get("display", {}).get("terminal_mode", false)) else &"face"
 		var conds: Dictionary = state.get("conditions", {})
 		active_concentration_spell = str(conds.get("concentrating_spell", ""))
 		_load_spells_database()
@@ -128,6 +129,11 @@ func _ensure_default_attuned_items() -> void:
 		def_file.close()
 
 func save_state() -> void:
+	var items_out: Array = []
+	for item_res: MagicItemData in item_resources:
+		items_out.append(item_res.to_dict())
+	state["attuned_items"] = items_out
+
 	var save_path: String = get_save_path()
 	if OS.has_feature("standalone"):
 		var save_dir: String = save_path.get_base_dir()
@@ -150,6 +156,8 @@ func reset_to_defaults() -> void:
 	load_state()
 
 func emit_all_states() -> void:
+	if _reaction_handler:
+		_reaction_handler.set_suppressed(true)
 	var vitals: Dictionary = state.get("vitals", {})
 	hp_changed.emit(
 		int(vitals.get("current_hp", 32)),
@@ -172,12 +180,13 @@ func emit_all_states() -> void:
 		
 	var display_info: Dictionary = state.get("display", {})
 	expression_changed.emit(StringName(display_info.get("expression", "neutral")))
-	terminal_mode_changed.emit(bool(display_info.get("terminal_mode", false)))
 	screen_mode_changed.emit(current_screen_mode)
 	concentration_changed.emit(bool(conditions.get("concentrating", false)), active_concentration_spell)
 	spell_selected.emit(selected_spell_id)
 	attuned_items_changed.emit()
 	
+	if _reaction_handler:
+		_reaction_handler.set_suppressed(false)
 	state_reloaded.emit()
 
 # --- Health & Vitals Management ---
@@ -207,18 +216,6 @@ func apply_damage(amount: int) -> void:
 	
 	var is_critical: bool = (amount >= 12) or (current_hp == 0)
 	damage_taken.emit(amount, is_critical)
-	
-	# Automatic reactive facial expression
-	if current_hp == 0:
-		set_expression(&"dead", 0.0)
-		add_terminal_log("CRITICAL ERROR: SYSTEM UNRESPONSIVE (0 HP) // LIFE SUPPORT ENGAGED")
-	elif is_critical:
-		set_expression(&"glitch", 2.0)
-		add_terminal_log("WARNING: MAJOR INTEGRITY BREACH -%d HP" % amount)
-	else:
-		set_expression(&"glitch", 0.8)
-		add_terminal_log("SYSTEM WARNING: DAMAGE DETECTED -%d HP" % amount)
-		
 	save_state()
 
 func apply_healing(amount: int) -> void:
@@ -230,21 +227,12 @@ func apply_healing(amount: int) -> void:
 	var max_hp: int = int(vitals.get("max_hp", 32))
 	var temp_hp: int = int(vitals.get("temp_hp", 0))
 	
-	var old_hp: int = current_hp
 	current_hp = mini(max_hp, current_hp + amount)
 	vitals["current_hp"] = current_hp
 	state["vitals"] = vitals
 	
 	hp_changed.emit(current_hp, max_hp, temp_hp)
 	healed.emit(amount)
-	
-	if old_hp == 0 and current_hp > 0:
-		set_expression(&"neutral", 0.0)
-		add_terminal_log("REBOOT SUCCESSFUL: CORE ONLINE (+%d HP)" % amount)
-	else:
-		set_expression(&"happy", 1.5)
-		add_terminal_log("RESTORATION COMPLETE: +%d HP" % amount)
-		
 	save_state()
 
 func set_temp_hp(amount: int) -> void:
@@ -380,7 +368,6 @@ func set_condition(cond_name: StringName, active: bool) -> void:
 	conditions[key] = active
 	state["conditions"] = conditions
 	condition_toggled.emit(cond_name, active)
-	add_terminal_log("STATUS FLAG '%s' SET TO %s" % [key.to_upper(), str(active).to_upper()])
 	save_state()
 
 # --- Expression & Terminal Screen ---
@@ -435,19 +422,6 @@ func test_cast_fx() -> void:
 		"school": "Evocation"
 	}
 	spell_cast_executed.emit(test_event)
-	add_terminal_log(">> SPELL RUNTIME INITIATED // PSYCHEDELIC OUTRUN VECTOR ENGAGED")
-
-func toggle_terminal_mode() -> void:
-	var display_info: Dictionary = state.get("display", {})
-	var current_mode: bool = bool(display_info.get("terminal_mode", false))
-	set_terminal_mode(not current_mode)
-
-func set_terminal_mode(enabled: bool) -> void:
-	var display_info: Dictionary = state.get("display", {})
-	display_info["terminal_mode"] = enabled
-	state["display"] = display_info
-	terminal_mode_changed.emit(enabled)
-	save_state()
 
 func add_terminal_log(message: String) -> void:
 	var display_info: Dictionary = state.get("display", {})
@@ -491,7 +465,6 @@ func inject_terminal_jargon(count: int = 1) -> void:
 
 func _load_spells_database() -> void:
 	spell_resources.clear()
-	spells.clear()
 	var by_id: Dictionary = {}
 
 	if FileAccess.file_exists(SPELLS_PATH):
@@ -529,7 +502,6 @@ func _load_spells_database() -> void:
 	for key in by_id.keys():
 		var sp_res: SpellData = by_id[key]
 		spell_resources.append(sp_res)
-		spells.append(sp_res.to_dict())
 	print("[StateManager] Loaded %d spells (JSON + Resource layer)" % spell_resources.size())
 
 func get_spell_resource(spell_id: String) -> SpellData:
@@ -552,7 +524,8 @@ func export_spells_to_json(target_path: String = SPELLS_PATH) -> bool:
 
 func _sync_item_resources_from_state() -> void:
 	item_resources.clear()
-	var items_arr: Array = get_attuned_items()
+	var items_raw: Variant = state.get("attuned_items", [])
+	var items_arr: Array = items_raw if items_raw is Array else []
 	var known_ids: Dictionary = {}
 
 	for item_var in items_arr:
@@ -576,10 +549,8 @@ func _sync_item_resources_from_state() -> void:
 						if not known_ids.has(item_res.id):
 							known_ids[item_res.id] = true
 							item_resources.append(item_res)
-							items_arr.append(item_res.to_dict())
 				fname = dir.get_next()
 			dir.list_dir_end()
-	state["attuned_items"] = items_arr
 
 func set_screen_mode(mode: StringName) -> void:
 	current_screen_mode = mode
@@ -587,7 +558,6 @@ func set_screen_mode(mode: StringName) -> void:
 	display_info["terminal_mode"] = (mode == &"terminal")
 	state["display"] = display_info
 	screen_mode_changed.emit(mode)
-	terminal_mode_changed.emit(mode == &"terminal")
 	save_state()
 
 func toggle_screen_mode() -> void:
@@ -602,22 +572,16 @@ func select_spell(spell_id: String) -> void:
 	selected_spell_id = spell_id
 	spell_selected.emit(spell_id)
 
-func get_spell_by_id(spell_id: String) -> Dictionary:
-	for sp in spells:
-		if sp is Dictionary and sp.get("id", "") == spell_id:
-			return sp
-	return {}
-
 func cast_spell(spell_id: String, cast_level: int = -1, hotfix_params: Dictionary = {}) -> bool:
-	var spell := get_spell_by_id(spell_id)
-	if spell.is_empty():
+	var spell: SpellData = get_spell_resource(spell_id)
+	if spell == null:
 		add_terminal_log("ERR: SPELL ID '%s' NOT FOUND IN HYPERPAD" % spell_id)
 		return false
 		
-	var base_lvl: int = int(spell.get("level", 0))
+	var base_lvl: int = spell.level
 	var effective_lvl: int = base_lvl if cast_level < 0 else cast_level
-	var spell_name: String = str(spell.get("name", spell_id))
-	var archetype: String = str(spell.get("archetype", "utility_diagnostic"))
+	var spell_name: String = spell.name if spell.name != "" else spell_id
+	var archetype: String = spell.archetype if spell.archetype != "" else "utility_diagnostic"
 	
 	# 1. Spell Slot Validation & Consumption
 	if effective_lvl > 0:
@@ -650,9 +614,7 @@ func cast_spell(spell_id: String, cast_level: int = -1, hotfix_params: Dictionar
 			add_terminal_log("HOTFIX ENGAGED // REGISTERS: %d/%d REMAINING" % [hf_cur, hf_max])
 			
 			if decrypt_type != "":
-				var orig_type: String = ""
-				if spell.get("damage") is Dictionary:
-					orig_type = str(spell.get("damage", {}).get("type", "Standard"))
+				var orig_type: String = str(spell.damage.get("type", "Standard")) if not spell.damage.is_empty() else ""
 				add_terminal_log("HOTFIX-DECRYPT // DAMAGE OVERRIDE: %s -> [%s]" % [orig_type.to_upper(), decrypt_type.to_upper()])
 				
 			if refactor_shape != "":
@@ -661,8 +623,7 @@ func cast_spell(spell_id: String, cast_level: int = -1, hotfix_params: Dictionar
 				add_terminal_log("HOTFIX-REFACTOR // SPATIAL RANGE EXTENDED -> [%s]" % refactor_range.to_upper())
 
 	# 3. Concentration Management
-	var is_conc: bool = bool(spell.get("is_concentration", false))
-	if is_conc:
+	if spell.is_concentration:
 		if active_concentration_spell != "" and active_concentration_spell != spell_name:
 			add_terminal_log("DE-SYNC PREVIOUS FOCUS: [%s]" % active_concentration_spell.to_upper())
 		active_concentration_spell = spell_name
@@ -673,8 +634,8 @@ func cast_spell(spell_id: String, cast_level: int = -1, hotfix_params: Dictionar
 		concentration_changed.emit(true, spell_name)
 		add_terminal_log("LINK LOCKED // CONCENTRATING ON [%s]" % spell_name.to_upper())
 
-	# 4. Standard Side Effects Execution
-	var side_effects: Dictionary = spell.get("side_effects", {})
+	# 4. State-Mutating Side Effects Execution
+	var side_effects: Dictionary = spell.side_effects
 	var toggle_cond: String = str(side_effects.get("toggle_condition", ""))
 	if toggle_cond != "" and toggle_cond != "concentrating":
 		set_condition(StringName(toggle_cond), true)
@@ -682,26 +643,15 @@ func cast_spell(spell_id: String, cast_level: int = -1, hotfix_params: Dictionar
 	var temp_hp: int = int(side_effects.get("temp_hp_granted", 0))
 	if temp_hp > 0:
 		set_temp_hp(temp_hp)
-		
-	var expr: String = str(side_effects.get("expression_trigger", ""))
-	var expr_dur: float = float(side_effects.get("expression_duration", 1.2))
-	if expr != "":
-		set_expression(StringName(expr), expr_dur)
-		
-	var notice: String = str(side_effects.get("terminal_notice", ""))
-	if notice != "":
-		add_terminal_log(notice)
 
 	# 5. Prepare and Dispatch Cast Event
-	var effective_damage: Variant = spell.get("damage")
+	var effective_damage: Variant = spell.damage.duplicate(true) if not spell.damage.is_empty() else null
 	if is_hotfix and decrypt_type != "" and (effective_damage is Dictionary):
-		var dmg_dict: Dictionary = (effective_damage as Dictionary).duplicate()
-		dmg_dict["type"] = decrypt_type
-		effective_damage = dmg_dict
+		(effective_damage as Dictionary)["type"] = decrypt_type
 		
-	var effective_area: Variant = spell.get("area")
+	var effective_area: Variant = spell.area.duplicate(true) if not spell.area.is_empty() else null
 	if is_hotfix and refactor_shape != "":
-		var area_dict: Dictionary = (effective_area as Dictionary).duplicate() if (effective_area is Dictionary) else {}
+		var area_dict: Dictionary = (effective_area as Dictionary) if (effective_area is Dictionary) else {}
 		area_dict["shape"] = refactor_shape
 		if not area_dict.has("size_ft"):
 			area_dict["size_ft"] = 20
@@ -716,19 +666,16 @@ func cast_spell(spell_id: String, cast_level: int = -1, hotfix_params: Dictionar
 		"is_upcast": (effective_lvl > base_lvl),
 		"area": effective_area,
 		"damage": effective_damage,
+		"target": spell.target,
+		"range": spell.range,
+		"fx_profile": spell.fx_profile.duplicate(true),
+		"side_effects": side_effects.duplicate(true),
 		"hotfix_active": is_hotfix,
 		"decrypt_type": decrypt_type,
 		"refactor_shape": refactor_shape,
 		"refactor_range": refactor_range
 	}
 
-	add_terminal_log("EXEC COMPILER // [%s] (%s) | DC %d / ATK +%d [STATUS: OK]" % [
-		spell_name.to_upper(),
-		("CANTRIP" if effective_lvl == 0 else ("SLOT LVL %d" % effective_lvl)),
-		get_spell_save_dc(),
-		get_spell_attack_bonus()
-	])
-	
 	spell_cast_requested.emit(spell_id, effective_lvl)
 	spell_cast_executed.emit(cast_event)
 	save_state()
@@ -749,30 +696,19 @@ func break_concentration() -> void:
 
 # --- Attuned Magic Items & Derived Modifier Calculations ---
 
-func get_attuned_items() -> Array:
-	var items: Variant = state.get("attuned_items", [])
-	return items if items is Array else []
-
 func get_item_resources() -> Array[MagicItemData]:
 	return item_resources
 
 func set_item_attuned(item_id: String, active: bool) -> void:
-	var items: Array = get_attuned_items()
-	for item_var in items:
-		if item_var is Dictionary and str(item_var.get("id", "")) == item_id:
-			if bool(item_var.get("attuned", false)) == active:
+	for item_res: MagicItemData in item_resources:
+		if item_res.id == item_id:
+			if item_res.attuned == active:
 				return
-			item_var["attuned"] = active
-			for item_res: MagicItemData in item_resources:
-				if item_res.id == item_id:
-					item_res.attuned = active
-					break
-			var item_name: String = str(item_var.get("name", item_id))
-			var summary: String = str(item_var.get("summary", ""))
+			item_res.attuned = active
 			add_terminal_log("GEAR // [%s] %s (%s)" % [
-				item_name.to_upper(),
+				item_res.name.to_upper(),
 				"ATTUNED [ONLINE]" if active else "UNATTUNED [OFFLINE]",
-				summary
+				item_res.summary
 			])
 			attuned_items_changed.emit()
 			save_state()
@@ -780,30 +716,16 @@ func set_item_attuned(item_id: String, active: bool) -> void:
 
 func get_attuned_modifier_total(modifier_key: String) -> int:
 	var total: int = 0
-	for item_var in get_attuned_items():
-		if not (item_var is Dictionary):
-			continue
-		var item: Dictionary = item_var
-		if not bool(item.get("attuned", false)):
-			continue
-		var mods: Variant = item.get("modifiers", {})
-		if mods is Dictionary:
-			total += int((mods as Dictionary).get(modifier_key, 0))
+	for item_res: MagicItemData in item_resources:
+		total += item_res.get_modifier(modifier_key)
 	return total
 
 func get_attuned_modifier_sources(modifier_key: String) -> Array[String]:
 	var sources: Array[String] = []
-	for item_var in get_attuned_items():
-		if not (item_var is Dictionary):
-			continue
-		var item: Dictionary = item_var
-		if not bool(item.get("attuned", false)):
-			continue
-		var mods: Variant = item.get("modifiers", {})
-		if mods is Dictionary:
-			var val: int = int((mods as Dictionary).get(modifier_key, 0))
-			if val != 0:
-				sources.append("%+d (%s)" % [val, str(item.get("name", "Item"))])
+	for item_res: MagicItemData in item_resources:
+		var val: int = item_res.get_modifier(modifier_key)
+		if val != 0:
+			sources.append("%+d (%s)" % [val, item_res.name])
 	return sources
 
 func get_armor_class() -> int:

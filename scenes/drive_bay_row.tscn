@@ -1,0 +1,66 @@
+[gd_scene format=3 uid="uid://d4k9x2m7p1v8q"]
+
+[ext_resource type="Script" path="res://scripts/drive_bay_row.gd" id="1_row"]
+
+[node name="DriveBayRow" type="ColorRect"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+color = Color(0.08, 0.1, 0.12, 1)
+script = ExtResource("1_row")
+
+[node name="CaddyMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
+
+[node name="HBox" type="HBoxContainer" parent="CaddyMargin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="LabelVBox" type="VBoxContainer" parent="CaddyMargin/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+
+[node name="DriveLabel" type="Label" parent="CaddyMargin/HBox/LabelVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "BAY-01 // LVL 1"
+
+[node name="SubLabel" type="Label" parent="CaddyMargin/HBox/LabelVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.6, 0.65, 1)
+theme_override_font_sizes/font_size = 11
+text = "CYAN MATRIX"
+
+[node name="RwLed" type="ColorRect" parent="CaddyMargin/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+color = Color(0.1, 0.15, 0.15, 0.5)
+
+[node name="LedsContainer" type="HBoxContainer" parent="CaddyMargin/HBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="CountLabel" type="Label" parent="CaddyMargin/HBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.9, 0.95, 1)
+theme_override_font_sizes/font_size = 16
+text = "4 / 4"
+horizontal_alignment = 2

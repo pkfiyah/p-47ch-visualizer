@@ -39,7 +39,6 @@ var active_origin: String = "point"
 var _turntable_speed: float = 0.65
 var _shape_material: StandardMaterial3D = null
 var _grid_material: StandardMaterial3D = null
-var _auto_hide_timer: SceneTreeTimer = null
 
 ## Bounding radius of the currently rendered geometry (used for camera framing)
 var _current_bounding_radius: float = 1.4
@@ -52,7 +51,6 @@ func _ready() -> void:
 	set_shape(active_shape, active_size_ft, active_origin)
 	
 	if not Engine.is_editor_hint():
-		StateManager.spell_cast_executed.connect(_on_spell_cast_executed)
 		# Re-frame camera whenever container is resized
 		resized.connect(_update_camera_framing)
 
@@ -346,24 +344,3 @@ func _draw_circle_ring(imm: ImmediateMesh, radius: float, normal: Vector3, offse
 func _add_line(imm: ImmediateMesh, a: Vector3, b: Vector3) -> void:
 	imm.surface_add_vertex(a)
 	imm.surface_add_vertex(b)
-
-func show_briefly(duration: float = 4.5) -> void:
-	visible = true
-	modulate.a = 1.0
-	if _auto_hide_timer:
-		_auto_hide_timer = null
-	_auto_hide_timer = get_tree().create_timer(duration)
-	_auto_hide_timer.timeout.connect(func() -> void:
-		var tw := create_tween()
-		tw.tween_property(self, "modulate:a", 0.0, 0.5)
-		tw.tween_callback(func() -> void: visible = false)
-	)
-
-func _on_spell_cast_executed(cast_event: Dictionary) -> void:
-	var area_info: Variant = cast_event.get("area")
-	if area_info is Dictionary:
-		var shape_str: String = str(area_info.get("shape", "cube"))
-		var size_val: int = int(area_info.get("size_ft", 20))
-		var orig_str: String = str(area_info.get("origin", "point"))
-		set_shape(shape_str, size_val, orig_str)
-		show_briefly(5.0)

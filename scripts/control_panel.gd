@@ -154,17 +154,11 @@ func _refresh_attuned_gear_ui() -> void:
 		return
 	for child in attuned_items_vbox.get_children():
 		child.queue_free()
-	for item_var in StateManager.get_attuned_items():
-		if not (item_var is Dictionary):
-			continue
-		var item: Dictionary = item_var
-		var item_id: String = str(item.get("id", ""))
-		var item_name: String = str(item.get("name", item_id))
-		var summary: String = str(item.get("summary", ""))
-		var is_attuned: bool = bool(item.get("attuned", false))
+	for item_res: MagicItemData in StateManager.get_item_resources():
+		var item_id: String = item_res.id
 		var cb := CheckBox.new()
-		cb.text = "%s (%s)" % [item_name, summary]
-		cb.button_pressed = is_attuned
+		cb.text = "%s (%s)" % [item_res.name, item_res.summary]
+		cb.button_pressed = item_res.attuned
 		cb.toggled.connect(func(pressed: bool) -> void:
 			StateManager.set_item_attuned(item_id, pressed)
 		)
@@ -240,7 +234,7 @@ func _on_long_rest_pressed() -> void:
 	StateManager.long_rest()
 
 func _on_cache_refresh_pressed() -> void:
-	StateManager.restore_spell_slot(3)
+	StateManager.short_rest_cache_refresh([3])
 
 func _on_expression_button_pressed(expr_name: String) -> void:
 	StateManager.set_expression(StringName(expr_name), 0.0)
@@ -249,7 +243,8 @@ func _on_boot_sequence_pressed() -> void:
 	StateManager.trigger_boot_sequence()
 
 func _on_toggle_terminal_pressed() -> void:
-	StateManager.toggle_terminal_mode()
+	var next_mode: StringName = &"face" if StateManager.current_screen_mode == &"terminal" else &"terminal"
+	StateManager.set_screen_mode(next_mode)
 
 func _on_send_log_pressed() -> void:
 	if log_input and log_input.text.strip_edges() != "":
@@ -276,17 +271,11 @@ func _populate_spell_dropdown() -> void:
 	spell_option_btn.clear()
 	_spell_ids_in_dropdown.clear()
 	
-	for sp in StateManager.spells:
-		if sp is Dictionary:
-			var sp_id: String = str(sp.get("id", ""))
-			var sp_name: String = str(sp.get("name", ""))
-			var lvl: int = int(sp.get("level", 0))
-			var is_prep: bool = bool(sp.get("is_prepared", false))
-			var tag := " [PREP]" if is_prep else ""
-			var lvl_str := "C" if lvl == 0 else str(lvl)
-			
-			spell_option_btn.add_item("[L%s] %s%s" % [lvl_str, sp_name, tag])
-			_spell_ids_in_dropdown.append(sp_id)
+	for sp: SpellData in StateManager.spell_resources:
+		var tag := " [PREP]" if sp.is_prepared else ""
+		var lvl_str := "C" if sp.level == 0 else str(sp.level)
+		spell_option_btn.add_item("[L%s] %s%s" % [lvl_str, sp.name, tag])
+		_spell_ids_in_dropdown.append(sp.id)
 			
 	if not _spell_ids_in_dropdown.is_empty():
 		spell_option_btn.select(0)
@@ -307,11 +296,11 @@ func _on_spell_option_selected(index: int) -> void:
 		_update_casting_ui_for_spell(sp_id)
 
 func _update_casting_ui_for_spell(spell_id: String) -> void:
-	var spell := StateManager.get_spell_by_id(spell_id)
-	if spell.is_empty():
+	var spell: SpellData = StateManager.get_spell_resource(spell_id)
+	if spell == null:
 		return
 		
-	var base_lvl: int = int(spell.get("level", 0))
+	var base_lvl: int = spell.level
 	var slots: Dictionary = StateManager.state.get("spell_slots", {})
 	
 	# 1. Update Slot / Upcast Selector
@@ -321,8 +310,11 @@ func _update_casting_ui_for_spell(spell_id: String) -> void:
 			cast_level_option_btn.add_item("[Cantrip] Free (Unlimited)", 0)
 			cast_level_option_btn.set_item_metadata(0, 0)
 		else:
+			var max_slot_lvl: int = base_lvl
+			for lvl_key: String in slots.keys():
+				max_slot_lvl = maxi(max_slot_lvl, int(lvl_key))
 			var item_idx: int = 0
-			for lvl in range(base_lvl, 4):
+			for lvl in range(base_lvl, max_slot_lvl + 1):
 				var info: Dictionary = slots.get(str(lvl), {})
 				var cur_slots: int = int(info.get("current", 0))
 				var max_slots: int = int(info.get("max", 0))
@@ -333,23 +325,32 @@ func _update_casting_ui_for_spell(spell_id: String) -> void:
 		cast_level_option_btn.select(0)
 		
 	# 2. Update Hotfix Compatibility
-	var hotfix_info: Variant = spell.get("hotfix_compatible")
-	var can_dec: bool = false
-	var can_ref: bool = false
-	if hotfix_info is Dictionary:
-		can_dec = bool(hotfix_info.get("allow_decrypt", false))
-		can_ref = bool(hotfix_info.get("allow_refactor", false))
+	var hotfix_info: Dictionary = spell.hotfix_compatible
+	var can_dec: bool = bool(hotfix_info.get("allow_decrypt", false))
+	var can_ref: bool = bool(hotfix_info.get("allow_refactor", false))
+	var dt_raw: Variant = hotfix_info.get("decrypt_types")
+	var spell_decrypt_types: Array = dt_raw if dt_raw is Array else []
+	var rs_raw: Variant = hotfix_info.get("allowed_refactor_shapes")
+	var spell_refactor_shapes: Array = rs_raw if rs_raw is Array else []
 		
 	if decrypt_check:
 		decrypt_check.disabled = not can_dec
 		if not can_dec: decrypt_check.set_pressed_no_signal(false)
 	if decrypt_type_option:
+		decrypt_type_option.clear()
+		var dec_list: Array = spell_decrypt_types if not spell_decrypt_types.is_empty() else DAMAGE_TYPES
+		for dt in dec_list:
+			decrypt_type_option.add_item(str(dt).capitalize())
 		decrypt_type_option.disabled = not (can_dec and decrypt_check.is_pressed())
 		
 	if refactor_check:
 		refactor_check.disabled = not can_ref
 		if not can_ref: refactor_check.set_pressed_no_signal(false)
 	if refactor_shape_option:
+		refactor_shape_option.clear()
+		var shape_list: Array = spell_refactor_shapes if not spell_refactor_shapes.is_empty() else SHAPE_TYPES
+		for sh in shape_list:
+			refactor_shape_option.add_item(str(sh).capitalize())
 		refactor_shape_option.disabled = not (can_ref and refactor_check.is_pressed())
 	if refactor_range_option:
 		refactor_range_option.disabled = not (can_ref and refactor_check.is_pressed())
