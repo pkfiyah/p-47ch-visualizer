@@ -119,7 +119,11 @@
       "modifiers": {
         "spell_save_dc": 2,
         "spell_attack": 2
-      }
+      },
+      "charges_max": 0,
+      "charges_current": 0,
+      "recharge_condition": "",
+      "abilities": []
     },
     {
       "id": "cloak_of_protection",
@@ -130,9 +134,20 @@
       "modifiers": {
         "ac": 1,
         "saving_throws": 1
-      }
+      },
+      "charges_max": 0,
+      "charges_current": 0,
+      "recharge_condition": "",
+      "abilities": []
     }
   ],
+  "combat": {
+    "in_combat": false,
+    "initiative": 0,
+    "action_available": true,
+    "bonus_action_available": true,
+    "reaction_available": true
+  },
   "display": {
     "expression": "neutral",
     "terminal_mode": false,

@@ -26,6 +26,10 @@ signal voice_test_requested()
 signal grid_spike_started()
 signal grid_spike_resolved(success: bool)
 signal grid_spike_cancelled()
+signal combat_mode_changed(active: bool)
+signal initiative_changed(value: int)
+signal action_economy_changed(action_avail: bool, bonus_avail: bool, reaction_avail: bool)
+signal new_turn_started()
 
 const SAVE_FILE_NAME: String = "p47ch_character_state.json"
 const EDITOR_SAVE_PATH: String = "user://p47ch_character_state.json"
@@ -42,9 +46,12 @@ var current_screen_mode: StringName = &"face"
 var selected_spell_id: String = "debug"
 var current_voice_level: float = 0.0
 var is_grid_spiking: bool = false
+var in_combat: bool = false
+var initiative: int = 0
 
 var _temp_expression_timer: SceneTreeTimer = null
 var _baseline_expression: StringName = &"neutral"
+var _pre_combat_expression: StringName = &"neutral"
 var verbose_terminal_clutter: bool = false
 var _reaction_handler: ReactionHandler = null
 
@@ -105,9 +112,13 @@ func load_state() -> void:
 	if json.data is Dictionary:
 		state = json.data
 		_ensure_default_attuned_items()
+		_ensure_default_combat_state()
 		_sync_item_resources_from_state()
 		_baseline_expression = StringName(state.get("display", {}).get("expression", "neutral"))
 		current_screen_mode = &"terminal" if bool(state.get("display", {}).get("terminal_mode", false)) else &"face"
+		var combat_info: Dictionary = state.get("combat", {})
+		in_combat = bool(combat_info.get("in_combat", false))
+		initiative = int(combat_info.get("initiative", 0))
 		var conds: Dictionary = state.get("conditions", {})
 		active_concentration_spell = str(conds.get("concentrating_spell", ""))
 		_load_spells_database()
@@ -127,6 +138,23 @@ func _ensure_default_attuned_items() -> void:
 			if def_items is Array:
 				state["attuned_items"] = (def_items as Array).duplicate(true)
 		def_file.close()
+
+func _ensure_default_combat_state() -> void:
+	if not state.has("combat") or not (state["combat"] is Dictionary):
+		state["combat"] = {
+			"in_combat": false,
+			"initiative": 0,
+			"action_available": true,
+			"bonus_action_available": true,
+			"reaction_available": true
+		}
+		return
+	var c: Dictionary = state["combat"]
+	if not c.has("in_combat"): c["in_combat"] = false
+	if not c.has("initiative"): c["initiative"] = 0
+	if not c.has("action_available"): c["action_available"] = true
+	if not c.has("bonus_action_available"): c["bonus_action_available"] = true
+	if not c.has("reaction_available"): c["reaction_available"] = true
 
 func save_state() -> void:
 	var items_out: Array = []
@@ -184,6 +212,14 @@ func emit_all_states() -> void:
 	concentration_changed.emit(bool(conditions.get("concentrating", false)), active_concentration_spell)
 	spell_selected.emit(selected_spell_id)
 	attuned_items_changed.emit()
+	combat_mode_changed.emit(in_combat)
+	initiative_changed.emit(initiative)
+	var econ: Dictionary = get_action_economy()
+	action_economy_changed.emit(
+		bool(econ.get("action_available", true)),
+		bool(econ.get("bonus_action_available", true)),
+		bool(econ.get("reaction_available", true))
+	)
 	
 	if _reaction_handler:
 		_reaction_handler.set_suppressed(false)
@@ -342,6 +378,8 @@ func long_rest() -> void:
 	state["resources"] = resources
 	
 	hp_changed.emit(max_hp, max_hp, 0)
+	recharge_items_by_condition("Long Rest")
+	recharge_items_by_condition("Dawn")
 	set_expression(&"neutral", 0.0)
 	add_terminal_log("LONG REST CYCLE COMPLETE: FULL RECHARGE")
 	save_state()
@@ -728,6 +766,41 @@ func get_attuned_modifier_sources(modifier_key: String) -> Array[String]:
 			sources.append("%+d (%s)" % [val, item_res.name])
 	return sources
 
+func use_item_charge(item_id: String, amount: int = 1) -> bool:
+	for item_res: MagicItemData in item_resources:
+		if item_res.id == item_id:
+			if not item_res.use_charge(amount):
+				add_terminal_log("ERR // [%s] INSUFFICIENT CHARGES (%d/%d)" % [item_res.name.to_upper(), item_res.charges_current, item_res.charges_max])
+				return false
+			add_terminal_log("GEAR // [%s] EXPENDED %d CHARGE(S) (%d/%d REM)" % [item_res.name.to_upper(), amount, item_res.charges_current, item_res.charges_max])
+			attuned_items_changed.emit()
+			save_state()
+			return true
+	return false
+
+func restore_item_charge(item_id: String, amount: int = 1) -> bool:
+	for item_res: MagicItemData in item_resources:
+		if item_res.id == item_id:
+			if not item_res.has_charges() or item_res.charges_current >= item_res.charges_max:
+				return false
+			item_res.restore_charges(amount)
+			add_terminal_log("GEAR // [%s] RECHARGED (%d/%d)" % [item_res.name.to_upper(), item_res.charges_current, item_res.charges_max])
+			attuned_items_changed.emit()
+			save_state()
+			return true
+	return false
+
+func recharge_items_by_condition(condition: String) -> void:
+	var changed: bool = false
+	for item_res: MagicItemData in item_resources:
+		if item_res.has_charges() and item_res.recharge_condition.to_lower() == condition.to_lower():
+			if item_res.charges_current < item_res.charges_max:
+				item_res.restore_charges(-1)
+				changed = true
+	if changed:
+		add_terminal_log("GEAR // RECHARGED ITEMS FOR [%s]" % condition.to_upper())
+		attuned_items_changed.emit()
+
 func get_armor_class() -> int:
 	var conditions: Dictionary = state.get("conditions", {})
 	var dex_mod: int = int(state.get("abilities", {}).get("DEX", {}).get("modifier", 3))
@@ -801,3 +874,86 @@ func cancel_grid_spike() -> void:
 	is_grid_spiking = false
 	add_terminal_log(">> GRID SPIKE // LINK ABORTED")
 	grid_spike_cancelled.emit()
+
+# --- Combat State, Initiative & Action Economy ---
+
+func set_combat_mode(active: bool) -> void:
+	if in_combat == active:
+		return
+	in_combat = active
+	_ensure_default_combat_state()
+	var combat_info: Dictionary = state["combat"]
+	combat_info["in_combat"] = active
+	if active:
+		combat_info["action_available"] = true
+		combat_info["bonus_action_available"] = true
+		combat_info["reaction_available"] = true
+		if _baseline_expression != &"combat" and _baseline_expression != &"dead" and _baseline_expression != &"offline":
+			_pre_combat_expression = _baseline_expression
+		add_terminal_log("ALERT // COMBAT MODE ENGAGED [INIT: %d]" % initiative)
+	else:
+		add_terminal_log("STATUS // RETURNING TO IDLE STANDBY")
+	state["combat"] = combat_info
+	combat_mode_changed.emit(active)
+	action_economy_changed.emit(
+		bool(combat_info.get("action_available", true)),
+		bool(combat_info.get("bonus_action_available", true)),
+		bool(combat_info.get("reaction_available", true))
+	)
+	if active:
+		if _baseline_expression != &"dead" and _baseline_expression != &"offline":
+			set_expression(&"combat", 0.0)
+	else:
+		if _baseline_expression == &"combat":
+			set_expression(_pre_combat_expression, 0.0)
+	save_state()
+
+func set_initiative(value: int) -> void:
+	initiative = value
+	_ensure_default_combat_state()
+	var combat_info: Dictionary = state["combat"]
+	combat_info["initiative"] = value
+	state["combat"] = combat_info
+	initiative_changed.emit(value)
+	save_state()
+
+func get_action_economy() -> Dictionary:
+	_ensure_default_combat_state()
+	var combat_info: Dictionary = state["combat"]
+	return {
+		"action_available": bool(combat_info.get("action_available", true)),
+		"bonus_action_available": bool(combat_info.get("bonus_action_available", true)),
+		"reaction_available": bool(combat_info.get("reaction_available", true))
+	}
+
+func set_action_available(action_type: StringName, available: bool) -> void:
+	_ensure_default_combat_state()
+	var combat_info: Dictionary = state["combat"]
+	match action_type:
+		&"action":
+			combat_info["action_available"] = available
+		&"bonus_action":
+			combat_info["bonus_action_available"] = available
+		&"reaction":
+			combat_info["reaction_available"] = available
+		_:
+			return
+	state["combat"] = combat_info
+	action_economy_changed.emit(
+		bool(combat_info.get("action_available", true)),
+		bool(combat_info.get("bonus_action_available", true)),
+		bool(combat_info.get("reaction_available", true))
+	)
+	save_state()
+
+func start_new_turn() -> void:
+	_ensure_default_combat_state()
+	var combat_info: Dictionary = state["combat"]
+	combat_info["action_available"] = true
+	combat_info["bonus_action_available"] = true
+	combat_info["reaction_available"] = true
+	state["combat"] = combat_info
+	action_economy_changed.emit(true, true, true)
+	new_turn_started.emit()
+	add_terminal_log("COMBAT // NEW TURN — ACTION ECONOMY RESET")
+	save_state()

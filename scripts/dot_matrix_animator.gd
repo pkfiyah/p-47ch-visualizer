@@ -330,6 +330,9 @@ func trigger_damage_pulse(is_critical: bool) -> void:
 func trigger_heal_pulse() -> void:
 	add_effect(MatrixEffects.HealPulseEffect.new())
 
+func trigger_combat_transition(entering: bool) -> void:
+	add_effect(MatrixEffects.CombatTransitionEffect.new(entering))
+
 func start_grid_spike() -> void:
 	add_effect(MatrixEffects.GridSpikeEffect.new())
 

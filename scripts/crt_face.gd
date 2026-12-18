@@ -6,7 +6,7 @@ extends Control
 @export var dot_spacing: float = 21.0
 @export var primary_color: Color = Color(0.0, 0.95, 1.0, 1.0) # Cyber Cyan
 @export var unlit_color: Color = Color(0.04, 0.08, 0.11, 0.35)
-@export var combat_color: Color = Color(1.0, 0.25, 0.15, 1.0) # Alert Red/Amber
+@export var combat_color: Color = Color(1.0, 0.58, 0.12, 1.0) # Battle-ready Orange-Amber
 @export var glitch_color: Color = Color(1.0, 0.85, 0.2, 1.0)
 @export var offline_color: Color = Color(0.3, 0.35, 0.4, 0.4)
 
@@ -18,6 +18,7 @@ var animator: DotMatrixAnimator = DotMatrixAnimator.new()
 
 @onready var terminal_container: ScrollContainer = $TerminalContainer
 @onready var terminal_text: RichTextLabel = $TerminalContainer/TerminalText
+@onready var dark_recess: ColorRect = $DarkRecess
 @onready var face_canvas: Control = $FaceCanvas
 @onready var screen_hud_overlay: VitalsPanel = $ScreenHudOverlay
 @onready var crt_shader_overlay: ColorRect = $CrtShaderOverlay
@@ -26,6 +27,11 @@ var animator: DotMatrixAnimator = DotMatrixAnimator.new()
 @onready var radar_dock_button: Button = %RadarDockButton
 @onready var retro_target_window: RetroWindowFrame = %RetroTargetWindow
 @onready var target_dock_button: Button = %TargetDockButton
+
+const IDLE_RECESS_COLOR: Color = Color(0.03, 0.04, 0.05, 1.0)
+const COMBAT_RECESS_COLOR: Color = Color(0.06, 0.035, 0.015, 1.0)
+
+var _recess_tween: Tween = null
 
 # Boot Sequence Timing
 const BOOT_DURATION: float = 4.8
@@ -63,6 +69,7 @@ func _ready() -> void:
 		StateManager.grid_spike_started.connect(_on_grid_spike_started)
 		StateManager.grid_spike_resolved.connect(_on_grid_spike_resolved)
 		StateManager.grid_spike_cancelled.connect(_on_grid_spike_cancelled)
+		StateManager.combat_mode_changed.connect(_on_combat_mode_changed)
 		
 		if retro_radar_window:
 			retro_radar_window.window_minimized.connect(_on_radar_window_minimized)
@@ -81,6 +88,7 @@ func _ready() -> void:
 		
 		var conds: Dictionary = StateManager.state.get("conditions", {})
 		_on_concentration_changed(bool(conds.get("concentrating", false)), StateManager.active_concentration_spell)
+		_apply_combat_recess_color(StateManager.in_combat, false)
 		
 		_init_terminal_history()
 
@@ -192,6 +200,24 @@ func _on_grid_spike_resolved(success: bool) -> void:
 func _on_grid_spike_cancelled() -> void:
 	animator.cancel_grid_spike()
 	face_canvas.queue_redraw()
+
+func _on_combat_mode_changed(active: bool) -> void:
+	animator.trigger_combat_transition(active)
+	_apply_combat_recess_color(active, true)
+	if face_canvas:
+		face_canvas.queue_redraw()
+
+func _apply_combat_recess_color(active: bool, animate: bool) -> void:
+	if not dark_recess:
+		return
+	var target_col: Color = COMBAT_RECESS_COLOR if active else IDLE_RECESS_COLOR
+	if _recess_tween and _recess_tween.is_valid():
+		_recess_tween.kill()
+	if not animate:
+		dark_recess.color = target_col
+		return
+	_recess_tween = create_tween()
+	_recess_tween.tween_property(dark_recess, "color", target_col, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
 func _on_screen_mode_changed(mode: StringName) -> void:
 	var is_face := (mode == &"face")

@@ -6,6 +6,14 @@ extends Control
 @onready var damage_spin: SpinBox = %DamageSpin
 @onready var heal_spin: SpinBox = %HealSpin
 
+# Combat & Action Economy Controls
+@onready var combat_toggle_btn: Button = %CombatToggleBtn
+@onready var initiative_spin: SpinBox = %InitiativeSpin
+@onready var action_check: CheckBox = %ActionCheck
+@onready var bonus_action_check: CheckBox = %BonusActionCheck
+@onready var reaction_check: CheckBox = %ReactionCheck
+@onready var new_turn_btn: Button = %NewTurnBtn
+
 @onready var slot1_label: Label = %Slot1Label
 @onready var slot2_label: Label = %Slot2Label
 @onready var slot3_label: Label = %Slot3Label
@@ -105,6 +113,9 @@ func _connect_state_signals() -> void:
 	StateManager.grid_spike_started.connect(_refresh_grid_spike_ui)
 	StateManager.grid_spike_resolved.connect(func(_success: bool) -> void: _refresh_grid_spike_ui())
 	StateManager.grid_spike_cancelled.connect(_refresh_grid_spike_ui)
+	StateManager.combat_mode_changed.connect(_on_combat_mode_changed)
+	StateManager.initiative_changed.connect(_on_state_initiative_changed)
+	StateManager.action_economy_changed.connect(_on_action_economy_changed)
 	StateManager.state_reloaded.connect(func() -> void:
 		_populate_spell_dropdown()
 		_refresh_ui_from_state()
@@ -142,6 +153,14 @@ func _refresh_ui_from_state() -> void:
 	_refresh_attuned_gear_ui()
 	_refresh_mic_ui()
 	_refresh_grid_spike_ui()
+	_on_combat_mode_changed(StateManager.in_combat)
+	_on_state_initiative_changed(StateManager.initiative)
+	var econ: Dictionary = StateManager.get_action_economy()
+	_on_action_economy_changed(
+		bool(econ.get("action_available", true)),
+		bool(econ.get("bonus_action_available", true)),
+		bool(econ.get("reaction_available", true))
+	)
 
 func _refresh_attuned_gear_ui() -> void:
 	if gear_summary_label:
@@ -156,13 +175,37 @@ func _refresh_attuned_gear_ui() -> void:
 		child.queue_free()
 	for item_res: MagicItemData in StateManager.get_item_resources():
 		var item_id: String = item_res.id
+		var item_row := HBoxContainer.new()
+		item_row.add_theme_constant_override("separation", 6)
+
 		var cb := CheckBox.new()
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cb.text = "%s (%s)" % [item_res.name, item_res.summary]
 		cb.button_pressed = item_res.attuned
 		cb.toggled.connect(func(pressed: bool) -> void:
 			StateManager.set_item_attuned(item_id, pressed)
 		)
-		attuned_items_vbox.add_child(cb)
+		item_row.add_child(cb)
+
+		if item_res.has_charges():
+			var chg_lbl := Label.new()
+			var recharge_tag: String = (" [%s]" % item_res.recharge_condition) if item_res.recharge_condition != "" else ""
+			chg_lbl.text = "%d/%d%s" % [item_res.charges_current, item_res.charges_max, recharge_tag]
+			item_row.add_child(chg_lbl)
+
+			var use_btn := Button.new()
+			use_btn.text = "-1"
+			use_btn.disabled = (item_res.charges_current <= 0)
+			use_btn.pressed.connect(func() -> void: StateManager.use_item_charge(item_id, 1))
+			item_row.add_child(use_btn)
+
+			var add_btn := Button.new()
+			add_btn.text = "+1"
+			add_btn.disabled = (item_res.charges_current >= item_res.charges_max)
+			add_btn.pressed.connect(func() -> void: StateManager.restore_item_charge(item_id, 1))
+			item_row.add_child(add_btn)
+
+		attuned_items_vbox.add_child(item_row)
 
 func _on_resources_changed(resource_name: StringName, current: Variant, max_val: Variant) -> void:
 	if resource_name == &"hotfix":
@@ -521,3 +564,36 @@ func _on_spike_fail_pressed() -> void:
 
 func _on_cancel_spike_pressed() -> void:
 	StateManager.cancel_grid_spike()
+
+# --- Combat, Initiative & Action Economy Handlers ---
+
+func _on_combat_mode_changed(active: bool) -> void:
+	if combat_toggle_btn:
+		combat_toggle_btn.set_pressed_no_signal(active)
+		combat_toggle_btn.text = "COMBAT MODE: ENGAGED" if active else "COMBAT MODE: STANDBY"
+		combat_toggle_btn.modulate = Color(1.0, 0.72, 0.25, 1.0) if active else Color(1.0, 1.0, 1.0, 1.0)
+	if action_check: action_check.disabled = not active
+	if bonus_action_check: bonus_action_check.disabled = not active
+	if reaction_check: reaction_check.disabled = not active
+	if new_turn_btn: new_turn_btn.disabled = not active
+
+func _on_state_initiative_changed(value: int) -> void:
+	if initiative_spin:
+		initiative_spin.set_value_no_signal(float(value))
+
+func _on_action_economy_changed(action_avail: bool, bonus_avail: bool, reaction_avail: bool) -> void:
+	if action_check: action_check.set_pressed_no_signal(action_avail)
+	if bonus_action_check: bonus_action_check.set_pressed_no_signal(bonus_avail)
+	if reaction_check: reaction_check.set_pressed_no_signal(reaction_avail)
+
+func _on_combat_toggle_toggled(toggled_on: bool) -> void:
+	StateManager.set_combat_mode(toggled_on)
+
+func _on_initiative_changed(value: float) -> void:
+	StateManager.set_initiative(int(value))
+
+func _on_action_econ_toggled(toggled_on: bool, action_key: String) -> void:
+	StateManager.set_action_available(StringName(action_key), toggled_on)
+
+func _on_new_turn_pressed() -> void:
+	StateManager.start_new_turn()

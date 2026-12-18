@@ -1,6 +1,45 @@
 [gd_scene format=3 uid="uid://cwy2a8f8r18pn"]
 
 [ext_resource type="Script" uid="uid://d3m7v8k2n9q1p" path="res://scripts/vitals_panel.gd" id="1_vitals"]
+[ext_resource type="FontFile" uid="uid://d282wcirv44cm" path="res://fonts/Ac437_IBM_Conv.ttf" id="2_font"]
+[ext_resource type="PackedScene" uid="uid://c8actecon01a" path="res://scenes/action_economy_panel.tscn" id="3_actecon"]
+[ext_resource type="PackedScene" uid="uid://c8statarr01b" path="res://scenes/status_array_panel.tscn" id="4_statarr"]
+[ext_resource type="PackedScene" uid="uid://c8attgear01c" path="res://scenes/attuned_gear_panel.tscn" id="5_attgear"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_CombatPanel"]
+bg_color = Color(0.04, 0.03, 0.02, 0.84)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.58, 0.12, 0.65)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ConcPanel"]
+bg_color = Color(0.06, 0.02, 0.04, 0.86)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.35, 0.65, 0.75)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_HpBg"]
+bg_color = Color(0.1, 0.08, 0.06, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.45, 0.3, 0.15, 0.6)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_HpFill"]
+bg_color = Color(1, 1, 1, 1)
 
 [node name="VitalsPanel" type="Control" unique_id=2133814001]
 layout_mode = 3
@@ -12,108 +51,154 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_vitals")
 
-[node name="ConcentrationBeacon" type="PanelContainer" parent="." unique_id=1859397548]
+[node name="CombatHudRoot" type="Control" parent="." unique_id=1948273610]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="HpSubPanel" type="PanelContainer" parent="CombatHudRoot" unique_id=583948967]
+unique_name_in_owner = true
+layout_mode = 1
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 340.0
+offset_bottom = 82.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_CombatPanel")
+
+[node name="HpMargin" type="MarginContainer" parent="CombatHudRoot/HpSubPanel" unique_id=847291042]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="TopLeftVitals" type="VBoxContainer" parent="CombatHudRoot/HpSubPanel/HpMargin" unique_id=847291043]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="HpHeaderHBox" type="HBoxContainer" parent="CombatHudRoot/HpSubPanel/HpMargin/TopLeftVitals" unique_id=247848856]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="HpLabel" type="Label" parent="CombatHudRoot/HpSubPanel/HpMargin/TopLeftVitals/HpHeaderHBox" unique_id=1204565723]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.78, 0.2, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 14
+text = "CORE: 32/32 HP"
+
+[node name="TempHpLabel" type="Label" parent="CombatHudRoot/HpSubPanel/HpMargin/TopLeftVitals/HpHeaderHBox" unique_id=100972684]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.95, 1, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 13
+text = "[+0 SHD]"
+
+[node name="InitBadgeLabel" type="Label" parent="CombatHudRoot/HpSubPanel/HpMargin/TopLeftVitals/HpHeaderHBox" unique_id=938471205]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.58, 0.12, 1)
+theme_override_fonts/font = ExtResource("2_font")
+theme_override_font_sizes/font_size = 13
+text = "[INIT: 0]"
+
+[node name="HpBar" type="ProgressBar" parent="CombatHudRoot/HpSubPanel/HpMargin/TopLeftVitals" unique_id=1786938615]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_HpBg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_HpFill")
+max_value = 32.0
+step = 1.0
+value = 32.0
+show_percentage = false
+
+[node name="ConcentrationBeacon" type="PanelContainer" parent="CombatHudRoot" unique_id=1859397548]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -520.0
-offset_top = 20.0
-offset_right = -32.0
-offset_bottom = 60.0
+offset_left = -400.0
+offset_top = 18.0
+offset_right = -20.0
+offset_bottom = 54.0
 grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ConcPanel")
 
-[node name="BeaconMargin" type="MarginContainer" parent="ConcentrationBeacon" unique_id=665298585]
+[node name="BeaconMargin" type="MarginContainer" parent="CombatHudRoot/ConcentrationBeacon" unique_id=665298585]
 layout_mode = 2
-theme_override_constants/margin_left = 12
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 12
-theme_override_constants/margin_bottom = 4
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 5
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 5
 
-[node name="BeaconHBox" type="HBoxContainer" parent="ConcentrationBeacon/BeaconMargin" unique_id=1988817304]
+[node name="BeaconHBox" type="HBoxContainer" parent="CombatHudRoot/ConcentrationBeacon/BeaconMargin" unique_id=1988817304]
 layout_mode = 2
-theme_override_constants/separation = 10
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="ConcLed" type="ColorRect" parent="ConcentrationBeacon/BeaconMargin/BeaconHBox" unique_id=826780627]
+[node name="ConcLed" type="ColorRect" parent="CombatHudRoot/ConcentrationBeacon/BeaconMargin/BeaconHBox" unique_id=826780627]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(10, 10)
 layout_mode = 2
 size_flags_vertical = 4
+mouse_filter = 2
 color = Color(1, 0.35, 0.65, 1)
 
-[node name="ConcLabel" type="Label" parent="ConcentrationBeacon/BeaconMargin/BeaconHBox" unique_id=1042271006]
+[node name="ConcLabel" type="Label" parent="CombatHudRoot/ConcentrationBeacon/BeaconMargin/BeaconHBox" unique_id=1042271006]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.8, 0.2, 1)
+theme_override_colors/font_color = Color(1, 0.85, 0.2, 1)
+theme_override_fonts/font = ExtResource("2_font")
 theme_override_font_sizes/font_size = 13
-text = "(( • )) LINK LOCKED // [CONC: ACTIVE]"
+text = "LINK LOCKED // [CONC: ACTIVE]"
 vertical_alignment = 1
 
-[node name="TopLeftVitals" type="VBoxContainer" parent="." unique_id=583948967]
+[node name="BottomCombatBar" type="HBoxContainer" parent="CombatHudRoot" unique_id=1948273620]
 layout_mode = 1
-offset_left = 32.0
-offset_top = 24.0
-offset_right = 360.0
-offset_bottom = 80.0
-theme_override_constants/separation = 6
-
-[node name="HpHeaderHBox" type="HBoxContainer" parent="TopLeftVitals" unique_id=247848856]
-layout_mode = 2
-
-[node name="HpLabel" type="Label" parent="TopLeftVitals/HpHeaderHBox" unique_id=1204565723]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 0.8, 0.1, 1)
-theme_override_font_sizes/font_size = 16
-text = "CORE: 32 / 32 HP"
-
-[node name="TempHpLabel" type="Label" parent="TopLeftVitals/HpHeaderHBox" unique_id=100972684]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(0, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 14
-text = "[+0 SHIELD]"
-
-[node name="HpBar" type="ProgressBar" parent="TopLeftVitals" unique_id=1786938615]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 10)
-layout_mode = 2
-max_value = 32.0
-step = 1.0
-value = 32.0
-show_percentage = false
-
-[node name="BottomRightFlags" type="HBoxContainer" parent="." unique_id=1859897086]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
+anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -580.0
-offset_top = -42.0
-offset_right = -24.0
-offset_bottom = -18.0
-grow_horizontal = 0
+offset_left = 20.0
+offset_top = -88.0
+offset_right = -20.0
+offset_bottom = -16.0
+grow_horizontal = 2
 grow_vertical = 0
-theme_override_constants/separation = 8
-alignment = 2
-
-[node name="BottomLeftAttuned" type="HBoxContainer" parent="." unique_id=1749201843]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 24.0
-offset_top = -42.0
-offset_right = 520.0
-offset_bottom = -18.0
-grow_vertical = 0
+mouse_filter = 2
 theme_override_constants/separation = 10
+
+[node name="AttunedGearPanel" parent="CombatHudRoot/BottomCombatBar" unique_id=1948273621 instance=ExtResource("5_attgear")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 8
+
+[node name="ActionEconomyPanel" parent="CombatHudRoot/BottomCombatBar" unique_id=1948273622 instance=ExtResource("3_actecon")]
+layout_mode = 2
+size_flags_vertical = 8
+
+[node name="StatusArrayPanel" parent="CombatHudRoot/BottomCombatBar" unique_id=1948273623 instance=ExtResource("4_statarr")]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 8

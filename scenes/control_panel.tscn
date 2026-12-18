@@ -49,6 +49,67 @@ horizontal_alignment = 1
 [node name="HSeparator1" type="HSeparator" parent="MarginContainer/ScrollContainer/MainVBox"]
 layout_mode = 2
 
+[node name="CombatSection" type="VBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SectionTitle" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/CombatSection"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "== COMBAT & INITIATIVE =="
+
+[node name="CombatTopHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/CombatSection"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CombatToggleBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/CombatSection/CombatTopHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "COMBAT MODE: STANDBY"
+
+[node name="InitLabel" type="Label" parent="MarginContainer/ScrollContainer/MainVBox/CombatSection/CombatTopHBox"]
+layout_mode = 2
+text = "Initiative:"
+
+[node name="InitiativeSpin" type="SpinBox" parent="MarginContainer/ScrollContainer/MainVBox/CombatSection/CombatTopHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+min_value = -10.0
+max_value = 40.0
+
+[node name="ActionEconHBox" type="HBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox/CombatSection"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ActionCheck" type="CheckBox" parent="MarginContainer/ScrollContainer/MainVBox/CombatSection/ActionEconHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Action"
+
+[node name="BonusActionCheck" type="CheckBox" parent="MarginContainer/ScrollContainer/MainVBox/CombatSection/ActionEconHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Bonus"
+
+[node name="ReactionCheck" type="CheckBox" parent="MarginContainer/ScrollContainer/MainVBox/CombatSection/ActionEconHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "Reaction"
+
+[node name="NewTurnBtn" type="Button" parent="MarginContainer/ScrollContainer/MainVBox/CombatSection/ActionEconHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "New Turn (Reset)"
+
+[node name="HSeparatorCombat" type="HSeparator" parent="MarginContainer/ScrollContainer/MainVBox"]
+layout_mode = 2
+
 [node name="VitalsSection" type="VBoxContainer" parent="MarginContainer/ScrollContainer/MainVBox"]
 layout_mode = 2
 theme_override_constants/separation = 6
@@ -665,6 +726,13 @@ text = "Inject Clutter"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Hotfix: 5/5"
+
+[connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/CombatSection/CombatTopHBox/CombatToggleBtn" to="." method="_on_combat_toggle_toggled"]
+[connection signal="value_changed" from="MarginContainer/ScrollContainer/MainVBox/CombatSection/CombatTopHBox/InitiativeSpin" to="." method="_on_initiative_changed"]
+[connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/CombatSection/ActionEconHBox/ActionCheck" to="." method="_on_action_econ_toggled" binds= ["action"]]
+[connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/CombatSection/ActionEconHBox/BonusActionCheck" to="." method="_on_action_econ_toggled" binds= ["bonus_action"]]
+[connection signal="toggled" from="MarginContainer/ScrollContainer/MainVBox/CombatSection/ActionEconHBox/ReactionCheck" to="." method="_on_action_econ_toggled" binds= ["reaction"]]
+[connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/CombatSection/ActionEconHBox/NewTurnBtn" to="." method="_on_new_turn_pressed"]
 
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/VitalsSection/DamageHBox/DamageButton" to="." method="_on_damage_button_pressed"]
 [connection signal="pressed" from="MarginContainer/ScrollContainer/MainVBox/VitalsSection/HealHBox/HealButton" to="." method="_on_heal_button_pressed"]

@@ -423,3 +423,59 @@ class GridSpikeEffect extends MatrixEffect:
 		if int(elapsed * 6.0) % 2 == 0:
 			buf.stamp_char(font_3x5, "!", 2, 2, err_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
 			buf.stamp_char(font_3x5, "!", buf.cols - 4, 2, err_col, DotMatrixBuffer.LAYER_ACTIVE_FX)
+
+
+class CombatTransitionEffect extends MatrixEffect:
+	const TRANSITION_DURATION: float = 0.75
+	var entering: bool = true
+
+	func _init(p_entering: bool) -> void:
+		id = &"combat_transition"
+		duration = TRANSITION_DURATION
+		entering = p_entering
+		intensity = 1.0
+		shader_glitch = 0.35 if p_entering else 0.15
+
+	func step(delta: float, grid_cols: int, grid_rows: int) -> bool:
+		if not super.step(delta, grid_cols, grid_rows):
+			intensity = 0.0
+			shader_glitch = 0.0
+			return false
+		var t: float = clampf(elapsed / duration, 0.0, 1.0)
+		intensity = 1.0 - pow(t, 1.8)
+		shader_glitch = 0.0
+		return true
+
+	func stamp(buf: DotMatrixBuffer, ctx: Dictionary) -> void:
+		if intensity <= 0.01:
+			return
+		var t: float = clampf(elapsed / duration, 0.0, 1.0)
+		var base_col: Color = Color(1.0, 0.58, 0.12, intensity) if entering else Color(0.0, 0.95, 1.0, intensity)
+		var cy: int = int(ctx.get("center_r", buf.rows / 2))
+
+		if entering:
+			# Dual tactical scan bars converging toward center
+			var half_h: float = float(buf.rows) * 0.5
+			var sweep_offset: int = int(round(half_h * (1.0 - t)))
+			var top_r: int = cy - sweep_offset
+			var bot_r: int = cy + sweep_offset
+			for c in range(buf.cols):
+				buf.blend_pixel(c, top_r, base_col, 0.85, DotMatrixBuffer.LAYER_ACTIVE_FX)
+				buf.blend_pixel(c, bot_r, base_col, 0.85, DotMatrixBuffer.LAYER_ACTIVE_FX)
+			# Crisp corner brackets pulsing during lock-in
+			var bracket_len: int = maxi(3, int(round(6.0 * (1.0 - t * 0.5))))
+			for i in range(bracket_len):
+				buf.blend_pixel(1 + i, 1, base_col, 0.9, DotMatrixBuffer.LAYER_ACTIVE_FX)
+				buf.blend_pixel(1, 1 + i, base_col, 0.9, DotMatrixBuffer.LAYER_ACTIVE_FX)
+				buf.blend_pixel(buf.cols - 2 - i, 1, base_col, 0.9, DotMatrixBuffer.LAYER_ACTIVE_FX)
+				buf.blend_pixel(buf.cols - 2, 1 + i, base_col, 0.9, DotMatrixBuffer.LAYER_ACTIVE_FX)
+				buf.blend_pixel(1 + i, buf.rows - 2, base_col, 0.9, DotMatrixBuffer.LAYER_ACTIVE_FX)
+				buf.blend_pixel(1, buf.rows - 2 - i, base_col, 0.9, DotMatrixBuffer.LAYER_ACTIVE_FX)
+				buf.blend_pixel(buf.cols - 2 - i, buf.rows - 2, base_col, 0.9, DotMatrixBuffer.LAYER_ACTIVE_FX)
+				buf.blend_pixel(buf.cols - 2, buf.rows - 2 - i, base_col, 0.9, DotMatrixBuffer.LAYER_ACTIVE_FX)
+		else:
+			# Calm top-to-bottom stand-down scanline sweep
+			var sweep_r: int = int(round(float(buf.rows - 1) * t))
+			for c in range(buf.cols):
+				buf.blend_pixel(c, sweep_r, base_col, 0.75, DotMatrixBuffer.LAYER_ACTIVE_FX)
+				buf.blend_pixel(c, sweep_r - 1, base_col, 0.35, DotMatrixBuffer.LAYER_ACTIVE_FX)
